@@ -1,0 +1,124 @@
+# PROGRESS
+
+A new session must be able to continue from this file alone. Read `CLAUDE.md` first.
+
+## Current phase
+
+**Phase 0 passed (GO). Phase 1 done live. Phase 2 (MVP) works live, not yet tagged `mvp`.** Phase 4 code written and unit-tested. Phase 3 needs testnet coins from a human (faucets have human checks).
+
+Running now: a 20-download timing series (testnet and mainnet alternating), into `evidence/timing-series2.jsonl`.
+
+All of this was built on Fri 18 Dec 2026 from about 18:00 Astana, before the event opens. The README must say so.
+
+## Workspace
+
+| Path | What |
+|---|---|
+| `/home/xan/dev/zcash` | submission repo (`zingo-private-names`), git `main`, not pushed yet |
+| `zingo-pc/` | fork `aaronamire/zingo-pc`, branch `feat/zns-over-mixnet` from `a300dab3` |
+| `zingolib/` | fork `aaronamire/zingolib`, branch `feat/zns-over-mixnet` from `1b088d2c` (partial clone, `--filter=blob:none`) |
+| `evidence/fixtures/` | real `resolve {}` replies, mainnet and testnet, 18 Dec |
+| `env.sh` | `source` it first. Puts Node 22, rustup cargo and yarn on PATH |
+
+GitHub account: `aaronamire` (gh shows the old handle `amirewontmiss`; the API login is `aaronamire`).
+
+Tooling, all under the user's home, no root changes:
+- rustup in `~/.cargo/bin`, toolchains 1.99.0 (zingolib pin) and stable. Arch's system cargo is 1.97 and ignores `rust-toolchain.toml`, so always `source env.sh`.
+- Node 22.24.0 in `~/.local/node22`. **Node 26 (system) fails `yarn setup`**: `@lavamoat/allow-scripts` requires ^20.19, ^22.5.1 or ^24.
+- yarn 1.22.22 in `~/.local/npm/bin` (npm prefix set to `~/.local/npm`).
+- Machine: 4 cores, 7 GB RAM. Builds use `CARGO_BUILD_JOBS=3` to stay clear of OOM.
+- tshark is missing. It's needed for the capture evidence in phase 5. Installing it needs root (`pacman -S wireshark-cli`): ask Aaron.
+
+## Phase 0 results: GO
+
+| Check | Result |
+|---|---|
+| Competing work | **Pass.** Searched 18 Dec. Only open Zingo PC PR is #531 (Nym 4). Nothing in zingolib touches ZNS or mixnet POST |
+| Build Zingo PC | **Pass**, with our changes and the local zingolib patch (one build instead of two on this small machine). First native build about 25 min, incremental about 3 to 8 min. `nym-proxy` build 21 min |
+| Testnet wallet with mixnet | **Pass.** "Wallet 1" created through the real UI (Add wallet > Testnet). Mixnet ready about 30 to 60 s after launch. Synced to tip 4,759,300 (testnet). Server branch id `42e13092` |
+| SOCKS5 address | **Pass.** Main logs `socks5_addr` in `mixnet:get-status`, e.g. `127.0.0.1:46425`. It changes on every launch |
+| 3 POSTs over Nym (curl) | **Pass, 3/3.** Testnet 3,453 bytes in 4.5 s, 6.4 s, 11.8 s. Mainnet 140,500 bytes in 13.6 s. `evidence/phase0/` |
+| ZNS reply format | Confirmed: `result` is an array of `{name,address,txid,height,last_action,expires_at}`, `expires_at` a string |
+
+## Live results (app, testnet wallet, real Nym)
+
+- **Forward lookup through the real path** (renderer IPC > main > `mixnet_post_json` > zingolib > Nym): `amsterdam` resolved to `utest15wkva8zq…`. The first call took 6.9 s (the download). The next lookup was answered locally in 0 ms. Reverse lookup returned `almatymeetup, almatyvoter` for their shared address, with no request.
+- **Background warm-up**: once the mixnet is ready, main loads the list without anyone typing (2.6 s and 4.7 s on two launches).
+- **Mixnet off** (`evidence/mixnet-off.txt`): every lookup answers `mixnet-off`, history labels are empty, downloads attempted unchanged (3 before, 3 after).
+- **Mixnet died by itself** during a series (the wallet's own indexer link failed with TLS EOF): lookups answered `mixnet-not-ready` and no fallback happened. The app reconnected on its own.
+- **Lock** (`evidence/lock-test.txt`): during our POST, `save_wallet_file` (exclusive lock) returned in 129 ms while the download was still running. During the existing `mixnet_fetch` GET it took 1,194 ms and finished only after the GET did.
+- **Timing**, testnet list (3,453 bytes):
+  - Before the connect fix: 3/10 ok (2.6 s, 3.0 s, 14.7 s, 19.9 s). All 7 failures were the 10 s connect timeout (`FETCH_CONNECT_TIMEOUT`). `evidence/timing-before-connect-fix.jsonl`
+  - After the fix: 6 ok of 9 (downloads of 2.8 s, 11.6 s, 12.9 s, 14.3 s, 17.5 s, 34.1 s), 1 hit the 30 s deadline, 2 were refused while the mixnet was down. `evidence/timing-after-connect-fix-series1.jsonl`
+  - **Nym from this machine is slow and uneven.** A typed name normally finds the list already loaded (background refresh), so the user rarely waits. A cold start can take 5 to 35 s, during which the UI says "Loading names privately...".
+
+### Facts read from zns-resolver `b5a1ccb` (src/jsonrpc/service.rs)
+- `resolve` with no query (`params:{}`) returns every name, sorted, unpaginated. Adding `limit`/`offset` to it is `-32602`, so every client sends the same request.
+- A name query over 32 characters answers `null` (`MAX_RESOLVED_NAME_LEN`). The mint accepts 1 to 63 `[a-z0-9]`.
+- By-name lookup and the full list read the same table, so the local answer matches the server's.
+- `list_names` pages are `{items,total,limit,offset}`, max 500 per page. Implemented as the `-32008` fallback.
+
+### Corrections to CLAUDE.md
+- Names over 32 characters really exist: 17 on mainnet (`0x…`, `t1…`, `tex1…` squats) and 1 on testnet. Issue 12 is needed and done.
+- 24 mainnet addresses carry more than one name, and one on testnet (`almatymeetup`, `almatyvoter`). The "first alphabetically plus a count" rule is needed and done.
+- The app's input rule is `^[a-z0-9]{1,62}$` (renderer and old main handler), not 63. Kept at 62 for input. Records up to 63 are accepted into the list.
+- Node 22 is required, not just recommended (see Tooling).
+
+## Commits (pushed to our forks)
+
+- zingolib `feat/zns-over-mixnet`: `9c9d3f00a` POST over the mixnet, `57335e9f3` POST connect uses the whole deadline.
+- zingo-pc `feat/zns-over-mixnet`: `42039af2` the feature, `78a21e18` error detail in state. Uncommitted: retry backoff and failure stats in `electron.js` (tested live, commit next), and the dev-only Cargo path patch.
+
+## What was written, part by part
+
+### zingolib, branch `feat/zns-over-mixnet`
+- `crates/netutils/src/socks5_fetch.rs`: `GetRequest` became `HttpRequest` with `json_body: Option<&str>`. POST sets `content-type: application/json` and `redirect::Policy::none()`. GET is unchanged. New `ConduitDial::post_json_response`, sharing one private `response()` with `fetch_response`.
+  **Tests pass (10/10)**: `cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch`. New ones: POST carries body and header, GET stays bodyless, POST does not follow a 307, POST over the limit refused. Mutation check: removing the redirect policy makes the redirect test fail.
+- `crates/zingolib/src/mixnet/fetch.rs`: `fetch_url` takes a `FetchRequest { url, json_body, timeout, connect_timeout, body_limit }`. GET keeps the 10 s connect bound, POST uses its whole deadline (measured fix). New `POST_BODY_LIMIT_MAX` = 4 MiB and error `BodyLimitTooLarge`.
+- `crates/zingolib/src/lightclient/mixnet.rs`: `LightClient::mixnet_poster()` returns an owned `MixnetPoster { pools: Arc<Pools>, session: MixnetConduit }`. `MixnetPoster::post_json(url, body, timeout, limit)`. `fetch_over_mixnet` now goes through the same path (one copy of the https-443 and zero-timeout refusals).
+
+### zingo-pc, branch `feat/zns-over-mixnet`
+- `native/src/lib.rs`: `mixnet_post_json(url, body, timeoutMs)`. Read lock held only for `mixnet_poster()`, request runs after it is released (inside `with_panic_guard(AssertUnwindSafe(..))`, because `Pools` holds an `UnsafeCell`). Exported, declared in `src/native.node.d.ts`, **not** in the preload allowlist.
+- `native/Cargo.toml`: DEV path patch to `../../zingolib`. **Remove before submission.**
+- `public/znsDirectory.js`: the directory (section 5.1). Fixed body, validation, atomic swap, one download per chain, endpoint fallover, `-32008` paging, generation guard so `clear()` drops an in-flight download.
+- `public/electron.js`: `zcashname-sdk` no longer used. `mixnetPost` refuses any URL but the hardcoded ZNS endpoints, refuses with `mixnet-off` / `mixnet-not-ready` from main's own mixnet state, then calls native. IPC `zns:resolve(name, chain, {beforePayment})`, `zns:reverse`, `zns:state`, `zns:warm`. `mixnet:disable` clears the lists. Background refresh retries a failed download after 15 s, doubling up to 3 min. `zns:state` returns every recent download (time, ok, bytes), never a name.
+- `src/rpc/rpc.ts`: the 5 s mixnet poll calls `zns:warm` while ready. Main refreshes every 3 min plus 0 to 90 s of jitter.
+- `src/utils/zns.ts`: no renderer cache (main's list is the cache). New reasons and `ZNS_FAILURE_TEXT` (section 5.2 texts), `isZnsUnavailable`, `reverseZnsNames`, `znsHistoryLabel`.
+- `NameResult.tsx` shows the text for each reason. `Addressbook.tsx` likewise.
+- `recheckZnsContacts.ts`: asks with `beforePayment` (list under 60 s, else a refresh with a 30 s limit), and its own timeout is now 32 s. Only `not-found` from a loaded list blocks a payment.
+- History: `useZnsNames` hook, `TransferRow` shows `ZNS: name.zec +N · u1abc…xyz` for sends with no contact, `TransferDrawer` lists all names with "not proof of identity". ZNS names are in the history search.
+
+## Tests
+
+- JS: `CI=true node scripts/test.js --watchAll=false <paths>`. Run before it: `node scripts/generate-swapkit-secrets.js` once (it writes a placeholder; suites importing the swap service fail without it).
+  - `src/utils/znsDirectory.test.js` 39 tests, including the privacy test (every body byte-for-byte fixed, no name in any URL or body), no `zcashname-sdk` import anywhere in `public/` or `src/`, renderer cannot reach `mixnet_post_json`, global `fetch` never called.
+  - All suites under `src/components/send`, `src/components/addressBook`, `src/components/history`, `src/utils/zns*`: **pass** (372 + 170 tests in the last runs). Two old tests were updated for the new reason texts. New: `useZnsNames.test.tsx`, TransferRow ZNS label and contact-wins test.
+  - The full suite has not been run in one go yet.
+- Rust: `cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch` 10/10. `cargo test -p zingolib --features nym --lib mixnet::fetch` was compiling at the time of writing.
+
+## What is broken / not done
+- **Phase 3 needs testnet coins.** Wallet 1's address is on its Receive screen (starts `utest1lh30es…`; kept out of this repo on purpose). Faucets: https://fauzec.com (1 TAZ), https://faucet.testnet.valargroup.dev (0.125). They have human checks, so Aaron or Nuralikhan must do it.
+- **tshark is not installed** (needs root: `sudo pacman -S wireshark-cli`). It's needed for the before/after capture evidence. Ask Aaron.
+- The submission repo has no submodules yet and isn't on GitHub.
+- Before submission: remove the Cargo path patch and pin the three zingolib crates to `aaronamire/zingolib` at an exact commit, then check that a clean clone builds.
+- The "View on zcashnames.com" button in `ToAddrBox.tsx` opens the explorer with the name in the URL, in the user's browser. It's a deliberate click, so it stays, and the README says so.
+- The error classifier in zl-netutils reports a connect timeout as `timed-out(<request timeout>)` instead of the connect bound. It's cosmetic and pre-existing.
+
+## How to run the app for testing (this machine)
+- `source env.sh`, then in `zingo-pc`: `NODE_ENV=production BROWSER=none yarn react-start` (dev server on :3000, about 2.5 min to compile).
+- Launch off-screen with DevTools: see the scratchpad script `launch-app.sh`. It is `xvfb-run ... electron . --ozone-platform=x11 --remote-debugging-port=9222 --user-data-dir=$HOME/.local/share/zingo-dev-testnet`, with `WAYLAND_DISPLAY` unset, or the window lands on the real desktop.
+- Drive it by evaluating JS in the `http://localhost:3000` page target, e.g. `window.electronAPI.ipcRenderer.invoke("zns:state","test")`.
+- The dev wallet file is in `~/.local/share/.zcash/testnet3/` (outside every repo). Never copy it into a repo.
+
+## Decisions
+- The submission repo stays **private** until submission. The forks are public, because GitHub forks of public repos always are. Before submitting, Aaron makes it public.
+- Freshness values: typing 5 min, before payment 60 s with a 30 s refresh, history labels up to 15 min (display only, never decides where money goes), background refresh 3 min + jitter so a typed name rarely waits.
+- History labels use the app's `.zec` suffix (as `nameQueryOf` does), not `.zcash`.
+- Strings in `ZNS_FAILURE_TEXT` are English in code, like the rest of `NameResult.tsx`. Russian copy is for Nuralikhan if we move them to i18n.
+
+## Next step
+1. Finish the timing series 2, summarize median, slowest and failures into `evidence/timing.md`.
+2. Commit the backoff and stats change in zingo-pc. Tag `mvp` in both forks.
+3. Set up the submission repo: submodules for both forks, push it private.
+4. Phase 3 when coins arrive: pay 0.001 TAZ to an existing testnet name (e.g. `amsterdam`) through the Send screen, and record the txid. Testnet coins have no value, so paying a stranger's name is fine. Registering our own name is out of scope.
+5. Phase 4 live: the payment from phase 3 must show `ZNS: name.zec · utest1…` in History.

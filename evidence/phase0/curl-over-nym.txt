@@ -1,0 +1,4 @@
+testnet run 1: 200 3453 bytes 4.507678s
+testnet run 2: 200 3453 bytes 6.363637s
+testnet run 3: 200 3453 bytes 11.846358s
+mainnet main.zcashnames.com: 200 140500 bytes 13.614189s

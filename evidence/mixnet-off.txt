@@ -1,0 +1,14 @@
+# Mixnet-off check, 2026-12-18T15:34:45Z, testnet wallet, Zingo PC feat/zns-over-mixnet
+## before: list loaded over Nym, no download in flight
+{"phase":"ready","count":11,"downloads_attempted":3}
+## lookup while mixnet on (answered locally)
+{"ok":true,"address":"utest15wkva8zqqq..."}
+## switch mixnet off
+"switched_off"
+## lookups with mixnet off: typed name, unknown name, pre-payment recheck
+[{"ok":false,"reason":"mixnet-off"},{"ok":false,"reason":"mixnet-off"}]
+{"ok":false,"reason":"mixnet-off"}
+## history names with mixnet off
+{}
+## after 15 s: downloads attempted must be unchanged
+{"phase":"error","count":0,"error":"mixnet-off","downloads_attempted":3}

@@ -1,0 +1,8 @@
+[submodule "zingo-pc"]
+	path = zingo-pc
+	url = https://github.com/aaronamire/zingo-pc.git
+	branch = feat/zns-over-mixnet
+[submodule "zingolib"]
+	path = zingolib
+	url = https://github.com/aaronamire/zingolib.git
+	branch = feat/zns-over-mixnet

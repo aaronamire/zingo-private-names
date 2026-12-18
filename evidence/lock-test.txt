@@ -1,0 +1,5 @@
+# Lock test, 2026-12-18T15:37:23Z. save_wallet_file takes the wallet's exclusive lock.
+## A. during our mixnet_post_json (ZNS list download, lock released before the request)
+{"save_started_at_ms":1500,"save_took_ms":129,"download":{"ok":true,"done_ms":3244}}
+## B. contrast: during the existing mixnet_fetch GET (holds the read lock for the whole request)
+{"save_started_at_ms":1500,"save_took_ms":1194,"get":{"status":405,"done_ms":2448}}

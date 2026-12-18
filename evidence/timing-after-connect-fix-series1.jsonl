@@ -1,0 +1,26 @@
+{"run":1,"at":"2026-12-18T15:17:54.025Z","ok":true,"wall_ms":18477,"last":{"at":1797607074024,"ms":17454,"bytes":3453,"status":200},"phase":"ready","error":null,"detail":null}
+{"run":2,"at":"2026-12-18T15:19:28.815Z","ok":false,"reason":"network","wall_ms":31044,"last":{"at":1797607074024,"ms":17454,"bytes":3453,"status":200},"phase":"error","error":"network","detail":"Error: read: fetch failed at timed-out(29999ms) to https://light.zcash.me/zns-testnet ← error sending request for url (https://light.zcash.me/zns-testnet) ← operation timed out"}
+{"run":3,"at":"2026-12-18T15:20:33.262Z","ok":true,"wall_ms":1,"last":{"at":1797607187266,"ms":14283,"bytes":3453,"status":200},"phase":"ready","error":null,"detail":null}
+{"run":4,"at":"2026-12-18T15:21:49.501Z","ok":true,"wall_ms":12919,"last":{"at":1797607309499,"ms":12915,"bytes":3453,"status":200},"phase":"ready","error":null,"detail":null}
+{"run":5,"at":"2026-12-18T15:23:04.013Z","ok":true,"wall_ms":11634,"last":{"at":1797607384011,"ms":11631,"bytes":3453,"status":200},"phase":"ready","error":null,"detail":null}
+{"run":6,"at":"2026-12-18T15:24:37.065Z","ok":true,"wall_ms":30466,"last":{"at":1797607477060,"ms":34063,"bytes":3453,"status":200},"phase":"ready","error":null,"detail":null}
+/tmp/claude-1000/s/035610258732/scratchpad/tools/cdp-eval.js:17
+    console.log(r.exceptionDetails ? "EXCEPTION " + JSON.stringify(r.exceptionDetails.exception?.description ?? r.exceptionDetails) : r.result.value);
+                  ^
+
+TypeError: Cannot read properties of undefined (reading 'exceptionDetails')
+    at WebSocket.<anonymous> (/tmp/claude-1000/s/035610258732/scratchpad/tools/cdp-eval.js:17:19)
+    at WebSocket.emit (node:events:519:28)
+    at Receiver.receiverOnMessage (/home/xan/dev/zcash/zingo-pc/node_modules/ws/lib/websocket.js:1294:20)
+    at Receiver.emit (node:events:519:28)
+    at Receiver.dataMessage (/home/xan/dev/zcash/zingo-pc/node_modules/ws/lib/receiver.js:657:14)
+    at /home/xan/dev/zcash/zingo-pc/node_modules/ws/lib/receiver.js:590:12
+    at /home/xan/dev/zcash/zingo-pc/node_modules/ws/lib/permessage-deflate.js:310:9
+    at /home/xan/dev/zcash/zingo-pc/node_modules/ws/lib/permessage-deflate.js:393:7
+    at afterWrite (node:internal/streams/writable:710:5)
+    at onwrite (node:internal/streams/writable:688:7)
+
+Node.js v22.24.0
+{"run":8,"at":"2026-12-18T15:26:58.196Z","ok":false,"reason":"mixnet-not-ready","wall_ms":4,"last":{"at":1797607477060,"ms":34063,"bytes":3453,"status":200},"phase":"error","error":"mixnet-not-ready","detail":"the mixnet is not ready"}
+{"run":9,"at":"2026-12-18T15:28:01.534Z","ok":false,"reason":"mixnet-not-ready","wall_ms":1,"last":{"at":1797607477060,"ms":34063,"bytes":3453,"status":200},"phase":"error","error":"mixnet-not-ready","detail":"the mixnet is not ready"}
+{"run":10,"at":"2026-12-18T15:29:03.905Z","ok":true,"wall_ms":1,"last":{"at":1797607698000,"ms":2767,"bytes":3453,"status":200},"phase":"ready","error":null,"detail":null}

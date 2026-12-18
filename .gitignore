@@ -1,0 +1,9 @@
+# never commit wallet material
+*.dat
+*.dat.*
+.env
+.env.*
+wallets/
+*.seed
+node_modules/
+target/
