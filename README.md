@@ -2,7 +2,7 @@
 
 Zcash Names lookups in the Zingo PC wallet that never tell the name server which name you are about to pay, or whom you paid.
 
-> Status: work in progress for Zcash Build Weekend Kazakhstan. Numbers marked **TBD** are filled in from live runs before submission.
+> Status: work in progress for Zcash Build Weekend Kazakhstan. Items marked **TBD** are filled in before submission.
 
 ## 1. Team
 
@@ -91,7 +91,14 @@ Key tests:
 - `src/utils/znsDirectory.test.js`, **no clearnet path**: with the mixnet refused, zero clearnet requests. No file loads `zcashname-sdk`. The renderer cannot reach the native POST.
 - `socks5_fetch` Rust tests: a POST carries its body and content type, does not follow a redirect, and respects the size limit.
 
-Live evidence is in `evidence/`: `phase0/` (POST over Nym with curl), `timing.md`, `mixnet-off.txt`, `lock-test.txt`, `jest-full-run.txt` (2,220 tests pass), `rust-tests.txt`. **TBD**: the network capture and a testnet txid.
+Live evidence is in `evidence/`:
+- `capture.md`: **the before and after.** With the same wallet and the same three lookups, stock Zingo PC made 3 DNS questions and 3 TLS connections to `light.zcash.me` from the machine. Ours made none: 0 of 68,129 captured packets off loopback mention a ZNS host or a name. The host appears only on loopback, handed to the local Nym proxy.
+- `timing.md`: list downloads over Nym, including the failures.
+- `mixnet-off.txt`: with the mixnet off, every lookup refuses and nothing is downloaded.
+- `lock-test.txt`: the wallet stays writable during a download.
+- `jest-full-run.txt` (2,224 tests pass) and `rust-tests.txt`.
+- `phase0/`: the first POSTs over Nym, with curl.
+- **TBD**: a testnet payment to a name, with its txid.
 
 ## 7. Project Limitations
 
@@ -102,12 +109,12 @@ See "Not solved" above. Also:
 
 ## 8. Demo
 
-- Video: **TBD**
+- Video: **TBD** (recorded by Nuralikhan)
 - Code: `zingo-pc/` and `zingolib/` submodules, branch `feat/zns-over-mixnet`.
 
 ## Built before the event
 
-All of this was started on Fri 18 Dec 2026, before the opening at Sat 19 Dec 11:00 Astana: the zingolib POST change, the native method, the name directory, the UI changes and their tests. **TBD**: the final split is in git history.
+Built on Fri 18 Dec 2026, before the opening at Sat 19 Dec 11:00 Astana: the zingolib POST change, the native method, the name directory, the UI changes and their tests, all tagged `mvp` in both forks, plus the startup migration retry. Git history has the exact times. Anything committed after the opening is listed here before submission.
 
 ## Reused, with licenses
 
@@ -117,4 +124,4 @@ All of this was started on Fri 18 Dec 2026, before the opening at Sat 19 Dec 11:
 
 ## AI disclosure
 
-Claude Code (Anthropic) wrote the code and tests in both forks and this README draft, working from a plan written by the team. Aaron reviewed every change and can explain it.
+Claude Code (Anthropic) wrote the code and tests in both forks, the evidence scripts and this README draft, working from a plan written by the team. Aaron reviews every change before submission and must be able to explain it. `HOW-IT-WORKS.md` is the walkthrough. zingolib's `AI_POLICY.md` asks for this disclosure, and the commits carry a Co-Authored-By line.

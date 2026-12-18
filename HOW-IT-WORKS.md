@@ -59,6 +59,7 @@ Switching the mixnet off clears the lists, so names say "Names are unavailable w
 
 - **Send** (`NameResult.tsx`): each reason has its own text: "Loading names privately...", "Names need the Nym mixnet, which is still connecting.", and so on. Only `not-found` says "No one has this name yet."
 - **Pre-payment check** (`recheckZnsContacts.ts`): asks for a fresh list. If the name moved, the payment follows it (Zingo's existing flow). If the list can't load, it pays the saved address and says "could not check".
+- **Old contacts saved as a name** (`AddressbookImpl.ts`, `resolveStoredZnsAliasesWhenNamesLoad`): at startup they are moved to the address the name points to. Nym is never ready at startup, so this asks again every 30 s, up to 10 times, until names load. A "not found" from a loaded list ends it for that name.
 - **History** (`TransferRow.tsx`, `TransferDrawer.tsx`, `useZnsNames.ts`): a payment to an address with a ZNS name shows `ZNS: amsterdam.zec · utest15wkv…`. With several names, the first alphabetically plus a count. A saved contact label always wins. Only sends are named, because a shielded payment does not say who sent it. The detail panel says "not proof of identity", because anyone can register a name pointing at any address. Names are searchable in History.
 
 ## What the ZNS server sees now
