@@ -1,0 +1,66 @@
+# How it works, part by part
+
+Notes for Aaron, to explain each piece to judges. Each part names its files and what to point at.
+
+## 1. POST over the mixnet (zingolib, Rust)
+
+**Files:** `zingolib/crates/netutils/src/socks5_fetch.rs`, `zingolib/crates/zingolib/src/mixnet/fetch.rs`, `zingolib/crates/zingolib/src/lightclient/mixnet.rs`.
+
+Zingo already had a GET through its local Nym SOCKS5 proxy (`reqwest` with a `socks5h://` proxy, so DNS resolves at the Nym exit, not on our machine). ZNS needs JSON-RPC, which is a POST. We generalised the one request builder: `GetRequest` became `HttpRequest` with `json_body: Option<&str>`. `None` sends the same GET as before. `Some(body)` sends a POST with `content-type: application/json` and **turns redirects off**, so a redirect can't carry the body to another host.
+
+One level up, `fetch_url` takes a `FetchRequest { url, json_body, timeout, connect_timeout, body_limit }`. The POST's body limit is capped at 4 MiB (`POST_BODY_LIMIT_MAX`, the ZNS server's own maximum). The 1 MiB GET limit is unchanged.
+
+`LightClient::mixnet_poster()` returns a `MixnetPoster`: an owned copy of the route (an `Arc` to the exit pools plus the session's conduit). Holding it needs no borrow of the wallet. That is the fix for the lock problem (part 3).
+
+**A measured fix.** The first live tests failed 7 of 10 times: the SOCKS5 and TLS handshake through Nym often took over 10 s, and zingolib bounded the connect at 10 s (`FETCH_CONNECT_TIMEOUT`, sized for the price GET). A POST now lets the connect use its whole deadline. GET is unchanged. (`evidence/timing.md`)
+
+**Tests:** POST carries the exact body and header. GET still has no body. A 307 redirect is not followed (and a mutation check showed the test fails if the redirect policy is removed). An over-limit reply is refused.
+
+## 2. The native method (Zingo PC, Rust addon)
+
+**File:** `zingo-pc/native/src/lib.rs`, `mixnet_post_json(url, body, timeoutMs)`.
+
+It takes the wallet's **read** lock only long enough to call `mixnet_poster()`, releases it, and then does the network request. The existing `mixnet_fetch` holds the lock for the whole request, so anything needing the write lock (sending, saving, syncing) waits behind a slow Nym round trip.
+
+It is exported from the addon but **not** listed in `public/preload.js`, so the React side cannot call it. Only Electron's main process can.
+
+**Live proof** (`evidence/lock-test.txt`): during our POST, saving the wallet (exclusive lock) took 129 ms. During the old GET it took 1,194 ms, because it waited for the GET to finish.
+
+## 3. The name directory (Zingo PC, Electron main)
+
+**File:** `zingo-pc/public/znsDirectory.js` (plain CommonJS, no Electron, so it is tested on its own).
+
+- Downloads the **whole** name list with one fixed request, `{"jsonrpc":"2.0","id":1,"method":"resolve","params":{}}`. Every user sends exactly these bytes, so the request says nothing about who is asking or what they want.
+- Validates every record (name `[a-z0-9]{1,63}`, address with the chain's prefix `u1` or `utest1`). Skips bad ones. A name listed twice with two addresses is trusted with neither.
+- Builds two maps (name to address, address to names), then swaps them in in one step. A malformed reply never replaces a good list.
+- One download at a time per chain. Mainnet and testnet are kept apart. Mainnet falls back to its second endpoint. If the server ever says the list is too big (`-32008`), it pages through `list_names` with fixed page bodies.
+- Answers: `resolve` (forward), `reverse` (address to names, for history), `state`.
+- **"not-found" only ever means "the list was here and the name was not in it".** No list means `loading`, `mixnet-not-ready`, `mixnet-off` or `network`. That matters because the pre-payment check blocks a payment on `not-found`.
+- Names over 32 characters are not found, as the server answers (they exist: `0x…` and `t1…` squats).
+
+**Freshness:** typing uses a list under 5 minutes old. Before paying a saved contact, the list must be under 60 s old, else it is refreshed with a 30 s limit. History labels use a list up to 15 minutes old (display only). In the background, main refreshes every 3 minutes plus up to 90 s of random jitter, and after a failure retries in 15 s, doubling up to 3 minutes.
+
+**Tests** (`src/utils/znsDirectory.test.js`, 39 tests): the **privacy test** resolves and reverses many names and checks that every request body is byte-for-byte the fixed one and that no name appears in any URL or body. Plus parsing a real testnet reply, the 32/33/63 character edges, malformed replies keeping the old list, chains kept apart, one download at a time, paging, expiry, no clearnet `fetch` ever called, no file loading `zcashname-sdk`, and the renderer unable to reach the native POST.
+
+## 4. The transport gate (Zingo PC, Electron main)
+
+**File:** `zingo-pc/public/electron.js`, `mixnetPost`.
+
+The directory's only way out. It refuses unless:
+1. the URL is one of the three hardcoded ZNS endpoints, and
+2. the mixnet is switched on, and
+3. the mixnet is ready.
+
+Then it calls `mixnet_post_json`. There is **no clearnet code path at all**: `zcashname-sdk` was removed, because its constructor fetches the list over the normal internet straight away and every 30 s after, with no way to plug in another transport.
+
+Switching the mixnet off clears the lists, so names say "Names are unavailable while the Nym mixnet is off." (`evidence/mixnet-off.txt`: no download attempted while off.)
+
+## 5. The screens (Zingo PC, React)
+
+- **Send** (`NameResult.tsx`): each reason has its own text: "Loading names privately...", "Names need the Nym mixnet, which is still connecting.", and so on. Only `not-found` says "No one has this name yet."
+- **Pre-payment check** (`recheckZnsContacts.ts`): asks for a fresh list. If the name moved, the payment follows it (Zingo's existing flow). If the list can't load, it pays the saved address and says "could not check".
+- **History** (`TransferRow.tsx`, `TransferDrawer.tsx`, `useZnsNames.ts`): a payment to an address with a ZNS name shows `ZNS: amsterdam.zec · utest15wkv…`. With several names, the first alphabetically plus a count. A saved contact label always wins. Only sends are named, because a shielded payment does not say who sent it. The detail panel says "not proof of identity", because anyone can register a name pointing at any address. Names are searchable in History.
+
+## What the ZNS server sees now
+
+Only that some Nym exit downloaded the public list, a few times an hour. Not a name, not an address, not the user's IP.
