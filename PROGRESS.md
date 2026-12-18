@@ -4,9 +4,21 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 
 ## Current phase
 
-**Phases 0 to 2 done (`mvp`). Capture evidence done. Phase 3 code done, including the startup migration fix, and tested live except the payment itself. Phase 4 code done, not yet seen live. Blocked: the faucet coins have not reached Wallet 1** (checked to height 4,759,760: every pool 0, no pending transaction).
+**Phases 0 to 4 done and verified live. Phase 5 (evidence, README, CI) mostly done.** Left: video (Nuralikhan), making the repo public, the submission form, and the release tag at submission time. Phase 6 (Track B) not started.
 
-Last update: Fri 18 Dec 2026, about 23:40 Astana (18:40 UTC). Still before the event opens.
+Last update: Sat 19 Dec 2026, about 02:30 Astana (Fri 21:30 UTC). Still before the event opens at 11:00 Astana.
+
+Done since the previous update (all evidence in `evidence/`):
+- **Payment (phase 3 live):** coins came from the Valar faucet (0.125 TAZ, txid `fe0c3230…2b6f`). fauzec never paid: its node was ~8,800 blocks behind the chain tip, so its transactions expired. Paid contact "Amsterdam (amsterdam.zec)" 0.001 TAZ over Nym, with a fresh list checked before paying. txid `7d55fe900e36919f525a74fbd172fd824e551c92ac5cc5513ee2f3b4560bb04f`, block 4,760,003. `evidence/payment.md`.
+  - Gotcha for headless runs: Zingo asks "Authorize transaction?" in a native dialog (`guardedSpend` → `confirmPresence`, falling back to `dialog.showMessageBox` because the polkit action is missing in dev). On Xvfb nobody sees it, so the send waits forever at "Sending it through NYM". Screenshot the display with `xwd -display :103` and click Authorize (scratchpad `xclick.py`).
+- **History (phase 4 live):** the contact label wins; without the contact the row reads `ZNS: amsterdam.zec · utest15w…puv3vty7`; the drawer says "not proof of identity"; search finds the payment by name. Screenshots are in `evidence/screens/`.
+- **Mainnet through the app:** 439 names, 140,500 bytes in 6.7 s, 0 records skipped.
+- **Capture:** stock app 3 DNS questions and 3 TLS connections to `light.zcash.me`; ours 0 of 68,129 off-loopback packets. `evidence/capture.md`.
+- **Timing series 4:** 7 of 8 downloads succeeded, testnet median 2.4 s, mainnet median 5.0 s. The one failure exposed that the fallback mainnet endpoint was never tried, now fixed (`8ea69181`).
+- **Regression found and fixed:** our POST refactor had resolved the mixnet route before the URL and timeout refusals, which broke two existing zingolib tests (they were never run before). Fixed in zingolib `1e6b01c5` (`FetchRequest::check`), plus POST refusal tests. 166 of 166 zingolib mixnet tests pass (1 ignored).
+- **i18n:** the 7 name failure texts are now in all 5 languages (`znsfailure.*`), with a test. **ru, es, pt and tr were machine-written: Nuralikhan should check ru.**
+- **CI:** both forks run checks on every push to `feat/zns-over-mixnet` (badges in the README). zingo-pc has an in-fork draft PR #1 (our own fork, not upstream) so upstream's own CI runs too.
+- **Upstream PR draft:** `UPSTREAM-PR.md`. Opening it is for Aaron.
 
 ## Workspace
 
@@ -77,7 +89,8 @@ tshark on all interfaces, same wallet, mixnet ready, same scripted steps (type `
 
 ## Commits (pushed to our forks)
 
-- zingolib `feat/zns-over-mixnet`: `9c9d3f00a` POST over the mixnet, `57335e9f3` POST connect uses the whole deadline.
+- zingolib `feat/zns-over-mixnet`: `9c9d3f00a` POST over the mixnet, `57335e9f3` POST connect uses the whole deadline, `1e6b01c55` refusals before the route again, POST refusal tests, rustfmt, fork CI.
+- zingo-pc after the payment: `8ea69181` endpoint time share + prettier, `f1ab5457` **pin to `aaronamire/zingolib@1e6b01c5`**, fork CI, `d0e9f917` i18n of the failure texts, `deed9059` CI fix.
 - zingo-pc `feat/zns-over-mixnet` (after `mvp`: `8247ef0e` startup migration retry): `42039af2` the feature, `78a21e18` error detail in state, `cf650f87` retry backoff and failure stats, `5bb13757` **zingolib pinned to `aaronamire/zingolib@57335e9f`** (no path patch; `cargo metadata --locked` resolves against the public fork).
 - Tag `mvp`: zingo-pc `5bb13757`, zingolib `57335e9f`. Submission repo `aaronamire/zingo-private-names` (private) points its submodules at them.
 - To develop zingolib again: copy the `[patch]` block back into `zingo-pc/native/Cargo.toml` (saved in the scratchpad as `Cargo.toml.devpatch`, and written out in CLAUDE.md section 7), and re-pin before the next tag.
@@ -110,7 +123,7 @@ tshark on all interfaces, same wallet, mixnet ready, same scripted steps (type `
 - Rust: `cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch` 10/10. `cargo test -p zingolib --features nym --lib mixnet::fetch` 5/5. `evidence/rust-tests.txt`.
 
 ## What is broken / not done
-- **Phase 3 needs testnet coins.** Aaron says he sent them on 18 Dec, but none had arrived by height 4,759,760. Wallet 1's Orchard-only address is on its Receive screen (starts `utest1lh30es…`). Its transparent address is on the Transparent tab, for faucets that can't pay an Orchard-only address. Both are kept out of this repo on purpose. Faucets: https://fauzec.com (1 TAZ), https://faucet.testnet.valargroup.dev (0.125). They have human checks, so Aaron or Nuralikhan must do it.
+- Faucets: fauzec.com was stale on 18 Dec (see above). Valar (`POST https://faucet.testnet.valargroup.dev/api/claim {"address"}`) has no captcha and pays 0.125 TAZ per IP per 24 h. Wallet 1 has about 0.124 TAZ left.
 - Clean clone: `git clone --recursive` of the submission repo, then `cargo build --release --locked` of `zingo-pc/native` **passes** against `aaronamire/zingolib@57335e9f` (18 Dec, reusing the compiled third-party crates). `yarn setup` and `yarn mixnet` were not re-run from that clone. They are unchanged from the dev checkout, where both pass.
 - **Nym from this machine has been unreliable.** From 15:41 UTC the tunnel carried nothing for any host while Zingo reported "ready", and Zingo's own restart did not help (see `evidence/timing.md`). Our side fails closed correctly. For the demo, run it on a machine where the price fetch works, or retry later. The plan's suggestion of a server outside mainland China still applies.
 - The "View on zcashnames.com" button in `ToAddrBox.tsx` opens the explorer with the name in the URL, in the user's browser. It's a deliberate click, so it stays, and the README says so.
@@ -126,10 +139,11 @@ tshark on all interfaces, same wallet, mixnet ready, same scripted steps (type `
 - The submission repo stays **private** until submission. The forks are public, because GitHub forks of public repos always are. Before submitting, Aaron makes it public.
 - Freshness values: typing 5 min, before payment 60 s with a 30 s refresh, history labels up to 15 min (display only, never decides where money goes), background refresh 3 min + jitter so a typed name rarely waits.
 - History labels use the app's `.zec` suffix (as `nameQueryOf` does), not `.zcash`.
-- Strings in `ZNS_FAILURE_TEXT` are English in code, like the rest of `NameResult.tsx`. Russian copy is for Nuralikhan if we move them to i18n.
+- The failure texts moved to i18n (`znsfailure.*`). The other strings in `NameResult.tsx` ("Looking it up…", "Not in your contacts") are stock Zingo and stay English, as upstream has them.
+- Mainnet's two endpoints split the download time evenly (15 s each before a payment), so one slow endpoint can't block the other.
 
 ## Next step
-1. When coins arrive: Send > pay contact "Amsterdam" 0.001 TAZ (this runs the pre-payment check), record the txid in `evidence/payment.md`. If the coins arrive on the transparent address, shield them first (Zingo's Shield button).
-2. Phase 4 live: History must show the contact label "Amsterdam (amsterdam.zec)" (contact wins). Then delete the contact and check that the row shows `ZNS: amsterdam.zec · utest15wkv…`.
-3. Fill the README's last TBDs (txid, video).
-4. Phase 6 (Track B) only after that.
+1. Watch CI on both forks go green; fix anything red.
+2. Release: tag the submission repo (e.g. `build-weekend-2026`) with a verification bundle (test logs, capture, timing, payment). Do it near submission so the hashes are final.
+3. Optional before the freeze (Sun 09:00 Astana): a full clean-clone run (`yarn setup`, `yarn neon`, `yarn mixnet`, `yarn start`) on a second machine; phase 6 (Track B) on a separate branch.
+4. Humans: video, Russian text check, make `aaronamire/zingo-private-names` public, submission form (Zingo × ZNS challenge + Category VI), Telegram post, open the upstream PR from `UPSTREAM-PR.md` if wanted.

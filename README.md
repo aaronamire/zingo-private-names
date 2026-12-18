@@ -129,7 +129,7 @@ Live evidence is in `evidence/`:
 See "Not solved" above. Also:
 - **Nym can be slow or silent.** Measured from our dev machine (`evidence/timing.md`): a successful list download took 3 to 34 s, and for a stretch the tunnel carried nothing while Zingo still showed "ready". Names then say "Could not load names right now" and nothing falls back to the normal internet. Lookups are usually instant, because main keeps the list loaded in the background.
 - Before a payment to a contact saved from a name, the wallet wants a list under 60 s old. If Nym can't deliver one within 30 s, the payment goes to the saved address with "could not check", which is Zingo's existing behaviour.
-- The texts for name lookup failures are English only for now.
+- The name lookup failure texts are in all five of Zingo's languages. The Spanish, Portuguese, Russian and Turkish versions were written with AI help and are not yet checked by native speakers.
 - **Zingo is moving to a new Nym client.** Zingo PC PR #531 replaces the separate `nym-proxy` with a Nym client inside zingolib, and removes the `mixnet_fetch` method our POST sits beside. We built on the transport Zingo PC ships today. The port is small and contained: the new transport's `NetworkAccess` already has `get()` over a shared `fetch()`, so a `post_json()` beside it, plus a handle the wallet hands out, replaces our `MixnetPoster`. The Electron side calls one function, `mixnetPost`, and does not change.
 
 ## 8. Demo
