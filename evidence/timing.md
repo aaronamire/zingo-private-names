@@ -20,3 +20,27 @@ The "successful downloads" column also counts the background warm-up download ma
 - A typed name normally doesn't wait for any of this: main keeps the list loaded in the background (every 3 min plus jitter, retrying with backoff), so lookups are answered from memory in under 1 ms. Only a cold start or a pre-payment check of a list older than 60 s waits for Nym.
 
 Raw data: `timing-before-connect-fix.jsonl`, `timing-after-connect-fix-series1.jsonl`, `timing-series2.jsonl`. `timing-attempt1-failed.jsonl` is an earlier run whose error text was not yet recorded.
+
+## Series 4, Fri 18 Dec 2026, 20:01 to 20:23 UTC (Sat 01:01 to 01:23 Astana)
+
+Same build, after the endpoint-time fix was written but before it was in the running app. Testnet and mainnet alternate, each run forcing a fresh list (the pre-payment rule). Raw: `timing-series4.jsonl`.
+
+| Run | Network | Result | Time | Bytes |
+|---|---|---|---|---|
+| 1 | testnet | ok, downloaded | 1.95 s | 3,453 |
+| 2 | mainnet | ok, downloaded | 3.63 s | 140,500 |
+| 3 | testnet | ok, downloaded | 2.43 s | 3,453 |
+| 4 | mainnet | ok, downloaded | 4.55 s | 140,500 |
+| 5 | testnet | ok, no download needed: the background refresh had loaded it under 60 s earlier | 0.001 s | 3,453 |
+| 6 | mainnet | ok, downloaded | 5.60 s | 140,500 |
+| 7 | testnet | ok, downloaded | 3.26 s | 3,453 |
+| 8 | mainnet | ok, downloaded | 5.39 s | 140,500 |
+| 9 | testnet | ok, no download needed (as run 5) | 0.001 s | 3,453 |
+| 10 | mainnet | **failed**: `main.zcashnames.com` timed out at 30 s | (625 s wall) | |
+
+- **Downloads: 7 of 8 succeeded.** Testnet median 2.4 s (1.95 to 3.26). Mainnet, 41 times bigger, median 5.0 s (3.63 to 5.60).
+- **Run 10 says more about this machine than about Nym.** A Rust build had filled RAM and swap; the run's wall time was 625 s. Its 30 s request deadline ran out on the first mainnet endpoint, and **the fallback endpoint was never tried**: the first endpoint had the whole deadline.
+- That was a weakness in our code, fixed in zingo-pc `8ea69181`: each endpoint left gets an equal share of the time left (15 s each before a payment), and time a fast failure leaves unused passes on. 3 new tests.
+- Same day, the app path also did the pre-payment download of the real payment (`payment.md`): 3.0 s from click to dialog.
+
+**Across all series:** Nym from this machine ranges from about 2 s (good evening, series 4) to nothing at all for 25 minutes (series 3). The design copes with both: the list is kept loaded in the background, so typing a name normally waits for nothing, and when Nym carries nothing, names say so and nothing falls back.

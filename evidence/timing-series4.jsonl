@@ -1,0 +1,10 @@
+{"run":1,"chain":"test","at":"2026-12-18T20:01:29.344Z","ok":true,"wall_ms":1950,"count":11,"bytes":3453,"phase":"ready","detail":null}
+{"run":2,"chain":"main","at":"2026-12-18T20:02:38.614Z","ok":true,"wall_ms":3625,"count":439,"bytes":140500,"phase":"ready","detail":null}
+{"run":3,"chain":"test","at":"2026-12-18T20:03:48.780Z","ok":true,"wall_ms":2434,"count":11,"bytes":3453,"phase":"ready","detail":null}
+{"run":4,"chain":"main","at":"2026-12-18T20:04:59.958Z","ok":true,"wall_ms":4545,"count":439,"bytes":140500,"phase":"ready","detail":null}
+{"run":5,"chain":"test","at":"2026-12-18T20:06:08.889Z","ok":true,"wall_ms":1,"count":11,"bytes":3453,"phase":"ready","detail":null}
+{"run":6,"chain":"main","at":"2026-12-18T20:07:22.911Z","ok":true,"wall_ms":5598,"count":439,"bytes":140500,"phase":"ready","detail":null}
+{"run":7,"chain":"test","at":"2026-12-18T20:08:33.502Z","ok":true,"wall_ms":3261,"count":11,"bytes":3453,"phase":"ready","detail":null}
+{"run":8,"chain":"main","at":"2026-12-18T20:09:47.241Z","ok":true,"wall_ms":5392,"count":439,"bytes":140500,"phase":"ready","detail":null}
+{"run":9,"chain":"test","at":"2026-12-18T20:10:54.475Z","ok":true,"wall_ms":1,"count":11,"bytes":3453,"phase":"ready","detail":null}
+{"run":10,"chain":"main","at":"2026-12-18T20:23:20.310Z","ok":false,"reason":"network","wall_ms":625645,"count":439,"bytes":140500,"phase":"error","detail":"Error: read: fetch failed at timed-out(29999ms) to https://main.zcashnames.com/ ← error sending request for url (https://main.zcashnames.com/) ← operation timed out"}

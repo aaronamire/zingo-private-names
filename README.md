@@ -1,8 +1,29 @@
 # Private Names for Zingo
 
+[![zingo-pc checks](https://github.com/aaronamire/zingo-pc/actions/workflows/zns-private-names.yml/badge.svg?branch=feat/zns-over-mixnet)](https://github.com/aaronamire/zingo-pc/actions/workflows/zns-private-names.yml)
+[![zingolib checks](https://github.com/aaronamire/zingolib/actions/workflows/zns-post-over-mixnet.yaml/badge.svg?branch=feat/zns-over-mixnet)](https://github.com/aaronamire/zingolib/actions/workflows/zns-post-over-mixnet.yaml)
+
 Zcash Names lookups in the Zingo PC wallet that never tell the name server which name you are about to pay, or whom you paid.
 
-> Status: work in progress for Zcash Build Weekend Kazakhstan. Items marked **TBD** are filled in before submission.
+**The problem.** Zingo PC sends payments through the Nym mixnet to hide your IP. But when you type a name like `alice`, stock Zingo asks the Zcash Names server `resolve {"query":"alice"}` straight from your IP, a moment before you pay. The server learns who is about to pay whom, and when.
+
+**What this is.** POST over the Nym mixnet in zingolib (Zingo's mixnet code could only GET), and a name directory in Zingo PC that downloads the **whole public list** over Nym with one fixed request, then answers every lookup on your machine: typing a name, checking a contact before paying, naming payments in History. If the mixnet isn't ready, names say so. **There is no fallback to the normal internet.**
+
+**Three results** (Zcash testnet, real Nym, all in [`evidence/`](evidence/)):
+
+* **The leak is gone.** Same wallet, same three lookups. Stock Zingo PC: 3 DNS questions and 3 TLS connections to `light.zcash.me` from the machine. Ours: **0 of 68,129** captured packets off loopback mention a ZNS host or a name. ([capture.md](evidence/capture.md))
+* **A real payment to a name.** A contact saved from `amsterdam.zec` was re-checked against a fresh list over Nym before paying, and the payment went out over Nym: txid `7d55fe90…560bb04f`, block 4,760,003. History then names it `ZNS: amsterdam.zec · utest15w…puv3vty7` from the local list, with no request. ([payment.md](evidence/payment.md))
+* **The wallet doesn't freeze.** Saving the wallet during our list download took 129 ms. During Zingo's existing mixnet GET it took 1,194 ms, because that GET holds the wallet lock for the whole request. ([lock-test.txt](evidence/lock-test.txt))
+
+| Part | Status |
+|---|---|
+| POST over the mixnet (zl-netutils, zingolib), no redirects, 4 MiB limit | **done**, Rust tests |
+| Native `mixnet_post_json`, wallet lock released before the request; not reachable from the renderer | **done**, measured live |
+| Name directory: fixed request, local forward and reverse lookup, fail closed, testnet and mainnet | **done**, 42 tests incl. a byte-for-byte privacy test; live on both networks |
+| Re-check of saved contacts before paying (60 s freshness) | **done**, live payment |
+| Names in History, contact label first, "not proof of identity" | **done**, live screenshots |
+| Old contacts saved as a name, migrated once Nym is ready | **done**, live |
+| Port to Zingo's new in-process Nym client (zingo-pc PR #531) | **not done**, see Limitations |
 
 ## 1. Team
 
@@ -81,24 +102,27 @@ Create or restore a **testnet** wallet, keep Mixnet Mode on, and type a testnet 
 
 ```bash
 cd zingo-pc
-CI=true node scripts/test.js --watchAll=false
+node scripts/generate-swapkit-secrets.js     # once: the swap suites import a generated placeholder
+CI=true node scripts/test.js --watchAll=false # JS tests; does not rebuild the native addon (yarn test does)
 cd ../zingolib
 cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch
+cargo test -p zingolib --features nym --lib mixnet
 ```
 
 Key tests:
 - `src/utils/znsDirectory.test.js`, **privacy**: resolves and reverses many names and checks that every request body is exactly the fixed one, and that no name ever appears in a URL or body.
 - `src/utils/znsDirectory.test.js`, **no clearnet path**: with the mixnet refused, zero clearnet requests. No file loads `zcashname-sdk`. The renderer cannot reach the native POST.
 - `socks5_fetch` Rust tests: a POST carries its body and content type, does not follow a redirect, and respects the size limit.
+- `mixnet` Rust tests: the ZNS POST is mixnet-only (no poster when the transport is unattached or off, even under the "send over the normal internet" policy). A non-https or non-443 URL, a zero timeout and a body limit over 4 MiB are refused before any route is taken.
 
 Live evidence is in `evidence/`:
 - `capture.md`: **the before and after.** With the same wallet and the same three lookups, stock Zingo PC made 3 DNS questions and 3 TLS connections to `light.zcash.me` from the machine. Ours made none: 0 of 68,129 captured packets off loopback mention a ZNS host or a name. The host appears only on loopback, handed to the local Nym proxy.
+- `payment.md` and `screens/`: the testnet payment to a contact saved from a name, the pre-payment check over Nym, and the name in History.
 - `timing.md`: list downloads over Nym, including the failures.
 - `mixnet-off.txt`: with the mixnet off, every lookup refuses and nothing is downloaded.
 - `lock-test.txt`: the wallet stays writable during a download.
 - `jest-full-run.txt` (2,224 tests pass) and `rust-tests.txt`.
 - `phase0/`: the first POSTs over Nym, with curl.
-- **TBD**: a testnet payment to a name, with its txid.
 
 ## 7. Project Limitations
 
@@ -106,6 +130,7 @@ See "Not solved" above. Also:
 - **Nym can be slow or silent.** Measured from our dev machine (`evidence/timing.md`): a successful list download took 3 to 34 s, and for a stretch the tunnel carried nothing while Zingo still showed "ready". Names then say "Could not load names right now" and nothing falls back to the normal internet. Lookups are usually instant, because main keeps the list loaded in the background.
 - Before a payment to a contact saved from a name, the wallet wants a list under 60 s old. If Nym can't deliver one within 30 s, the payment goes to the saved address with "could not check", which is Zingo's existing behaviour.
 - The texts for name lookup failures are English only for now.
+- **Zingo is moving to a new Nym client.** Zingo PC PR #531 replaces the separate `nym-proxy` with a Nym client inside zingolib, and removes the `mixnet_fetch` method our POST sits beside. We built on the transport Zingo PC ships today. The port is small and contained: the new transport's `NetworkAccess` already has `get()` over a shared `fetch()`, so a `post_json()` beside it, plus a handle the wallet hands out, replaces our `MixnetPoster`. The Electron side calls one function, `mixnetPost`, and does not change.
 
 ## 8. Demo
 
@@ -114,7 +139,7 @@ See "Not solved" above. Also:
 
 ## Built before the event
 
-Built on Fri 18 Dec 2026, before the opening at Sat 19 Dec 11:00 Astana: the zingolib POST change, the native method, the name directory, the UI changes and their tests, all tagged `mvp` in both forks, plus the startup migration retry. Git history has the exact times. Anything committed after the opening is listed here before submission.
+Built from Fri 18 Dec 2026 until before the opening at Sat 19 Dec 11:00 Astana (06:00 UTC): the zingolib POST change, the native method, the name directory, the UI changes and their tests (tagged `mvp` in both forks), the startup migration retry, the network capture, the testnet payment and the History check. Git history has the exact times. Anything committed after the opening is listed here before submission.
 
 ## Reused, with licenses
 
