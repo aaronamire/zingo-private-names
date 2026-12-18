@@ -109,6 +109,8 @@ cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch
 cargo test -p zingolib --features nym --lib mixnet
 ```
 
+CI runs these on every push (badges at the top): formatting, all JS suites, both Rust suites, and a `cargo check --locked` of the native addon from a clean checkout against the pinned zingolib fork. Upstream Zingo PC's own CI, which builds the addon and runs its full suite, also passes on this branch.
+
 Key tests:
 - `src/utils/znsDirectory.test.js`, **privacy**: resolves and reverses many names and checks that every request body is exactly the fixed one, and that no name ever appears in a URL or body.
 - `src/utils/znsDirectory.test.js`, **no clearnet path**: with the mixnet refused, zero clearnet requests. No file loads `zcashname-sdk`. The renderer cannot reach the native POST.
@@ -139,7 +141,7 @@ See "Not solved" above. Also:
 
 ## Built before the event
 
-Built from Fri 18 Dec 2026 until before the opening at Sat 19 Dec 11:00 Astana (06:00 UTC): the zingolib POST change, the native method, the name directory, the UI changes and their tests (tagged `mvp` in both forks), the startup migration retry, the network capture, the testnet payment and the History check. Git history has the exact times. Anything committed after the opening is listed here before submission.
+Built from Fri 18 Dec 2026 until before the opening at Sat 19 Dec 11:00 Astana (06:00 UTC): the zingolib POST change, the native method, the name directory, the UI changes and their tests (tagged `mvp` in both forks), the startup migration retry, the network capture, the testnet payment and the History check. Git history has the exact times, and the tag `pre-event-2026-12-19` (in this repo and both forks, with a [verification bundle](https://github.com/aaronamire/zingo-private-names/releases/tag/pre-event-2026-12-19)) marks the state at 21:35 UTC on 18 Dec. Anything committed after the opening is listed here before submission.
 
 ## Reused, with licenses
 
