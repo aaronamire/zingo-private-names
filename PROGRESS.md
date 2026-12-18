@@ -99,7 +99,7 @@ Tooling, all under the user's home, no root changes:
 ## What is broken / not done
 - **Phase 3 needs testnet coins.** Wallet 1's address is on its Receive screen (starts `utest1lh30es…`; kept out of this repo on purpose). Faucets: https://fauzec.com (1 TAZ), https://faucet.testnet.valargroup.dev (0.125). They have human checks, so Aaron or Nuralikhan must do it.
 - **tshark is not installed** (needs root: `sudo pacman -S wireshark-cli`). It's needed for the before/after capture evidence. Ask Aaron.
-- A real clean-clone build (fresh checkout, `yarn setup`, `yarn neon`, `yarn mixnet`) has not been done end to end yet. The pin resolves, and the same code built with the path patch.
+- Clean clone: `git clone --recursive` of the submission repo, then `cargo build --release --locked` of `zingo-pc/native` **passes** against `aaronamire/zingolib@57335e9f` (18 Dec, reusing the compiled third-party crates). `yarn setup` and `yarn mixnet` were not re-run from that clone. They are unchanged from the dev checkout, where both pass.
 - **Nym from this machine has been unreliable.** From 15:41 UTC the tunnel carried nothing for any host while Zingo reported "ready", and Zingo's own restart did not help (see `evidence/timing.md`). Our side fails closed correctly. For the demo, run it on a machine where the price fetch works, or retry later. The plan's suggestion of a server outside mainland China still applies.
 - The "View on zcashnames.com" button in `ToAddrBox.tsx` opens the explorer with the name in the URL, in the user's browser. It's a deliberate click, so it stays, and the README says so.
 - The error classifier in zl-netutils reports a connect timeout as `timed-out(<request timeout>)` instead of the connect bound. It's cosmetic and pre-existing.
@@ -120,6 +120,6 @@ Tooling, all under the user's home, no root changes:
 1. **Needs a human:** testnet coins to Wallet 1 (address given to Aaron in chat, also on the app's Receive screen). Then phase 3: pay 0.001 TAZ to `amsterdam` through the Send screen, record the txid, and check the pre-payment recheck in the UI.
 2. Phase 4 live: that payment must show `ZNS: amsterdam.zec · utest1…` in History, and a contact label must win.
 3. **Needs a human:** `sudo pacman -S wireshark-cli` (tshark), then the before/after capture (CLAUDE.md section 9). Stock app: check out `a300dab3` in a second worktree.
-4. Clean-clone build check from `aaronamire/zingo-private-names`.
+4. (Done: clean-clone native build passes.)
 5. Phase 5 README: fill the TBDs (evidence links, limitations), then the video outline for Nuralikhan.
 6. Phase 6 (Track B port) only if all of the above is finished.
