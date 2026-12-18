@@ -1,0 +1,18 @@
+test socks5_fetch::tests::a_post_carries_its_json_body_and_content_type ... ok
+test socks5_fetch::tests::a_body_of_undeclared_length_is_refused_past_the_limit ... ok
+test socks5_fetch::tests::a_get_stays_a_get_without_a_body ... ok
+test socks5_fetch::tests::a_body_at_the_limit_is_returned_and_one_byte_more_is_refused ... ok
+test socks5_fetch::tests::a_status_error_naming_a_certificate_classifies_as_tls ... ok
+test socks5_fetch::tests::every_reachable_stage_has_a_fabricated_input ... ok
+test socks5_fetch::tests::the_tls_arm_needs_no_connect_signal ... ok
+test socks5_fetch::tests::a_post_reply_over_the_limit_is_refused ... ok
+test socks5_fetch::tests::an_error_status_is_a_response_with_its_status_code ... ok
+test socks5_fetch::tests::a_post_does_not_follow_a_redirect ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.51s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.51s
+test mixnet::fetch::tests::a_body_over_the_limit_keeps_its_limit_across_the_conversion ... ok
+test mixnet::fetch::tests::a_failure_that_never_used_the_exit_does_not_suspect_it ... ok
+test mixnet::fetch::tests::a_body_over_the_limit_does_not_suspect_the_exit_that_carried_it ... ok
+test mixnet::fetch::tests::a_deadline_that_already_elapsed_refuses_before_any_request ... ok
+test mixnet::fetch::tests::a_request_that_failed_in_transit_suspects_the_exit ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 855 filtered out; finished in 0.00s

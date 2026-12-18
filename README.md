@@ -91,11 +91,14 @@ Key tests:
 - `src/utils/znsDirectory.test.js`, **no clearnet path**: with the mixnet refused, zero clearnet requests. No file loads `zcashname-sdk`. The renderer cannot reach the native POST.
 - `socks5_fetch` Rust tests: a POST carries its body and content type, does not follow a redirect, and respects the size limit.
 
-Live evidence is in `evidence/` (**TBD**: capture, timings, testnet txid, mixnet-off).
+Live evidence is in `evidence/`: `phase0/` (POST over Nym with curl), `timing.md`, `mixnet-off.txt`, `lock-test.txt`, `jest-full-run.txt` (2,220 tests pass), `rust-tests.txt`. **TBD**: the network capture and a testnet txid.
 
 ## 7. Project Limitations
 
-See "Not solved" above. Also: **TBD** after live testing.
+See "Not solved" above. Also:
+- **Nym can be slow or silent.** Measured from our dev machine (`evidence/timing.md`): a successful list download took 3 to 34 s, and for a stretch the tunnel carried nothing while Zingo still showed "ready". Names then say "Could not load names right now" and nothing falls back to the normal internet. Lookups are usually instant, because main keeps the list loaded in the background.
+- Before a payment to a contact saved from a name, the wallet wants a list under 60 s old. If Nym can't deliver one within 30 s, the payment goes to the saved address with "could not check", which is Zingo's existing behaviour.
+- The texts for name lookup failures are English only for now.
 
 ## 8. Demo
 

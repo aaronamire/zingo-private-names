@@ -4,11 +4,9 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 
 ## Current phase
 
-**Phase 0 passed (GO). Phase 1 done live. Phase 2 (MVP) works live, not yet tagged `mvp`.** Phase 4 code written and unit-tested. Phase 3 needs testnet coins from a human (faucets have human checks).
+**Phases 0 to 2 done and tagged `mvp` (both forks). Phase 4 code done and unit-tested, not yet seen live. Blocked on humans for phase 3 (testnet coins) and for the capture evidence (tshark needs root).**
 
-Running now: a 20-download timing series (testnet and mainnet alternating), into `evidence/timing-series2.jsonl`.
-
-All of this was built on Fri 18 Dec 2026 from about 18:00 Astana, before the event opens. The README must say so.
+Last update: Fri 18 Dec 2026, about 21:10 Astana. Everything so far was built before the event opens (Sat 19 Dec 11:00 Astana). The README says so.
 
 ## Workspace
 
@@ -67,7 +65,9 @@ Tooling, all under the user's home, no root changes:
 ## Commits (pushed to our forks)
 
 - zingolib `feat/zns-over-mixnet`: `9c9d3f00a` POST over the mixnet, `57335e9f3` POST connect uses the whole deadline.
-- zingo-pc `feat/zns-over-mixnet`: `42039af2` the feature, `78a21e18` error detail in state. Uncommitted: retry backoff and failure stats in `electron.js` (tested live, commit next), and the dev-only Cargo path patch.
+- zingo-pc `feat/zns-over-mixnet`: `42039af2` the feature, `78a21e18` error detail in state, `cf650f87` retry backoff and failure stats, `5bb13757` **zingolib pinned to `aaronamire/zingolib@57335e9f`** (no path patch; `cargo metadata --locked` resolves against the public fork).
+- Tag `mvp`: zingo-pc `5bb13757`, zingolib `57335e9f`. Submission repo `aaronamire/zingo-private-names` (private) points its submodules at them.
+- To develop zingolib again: copy the `[patch]` block back into `zingo-pc/native/Cargo.toml` (saved in the scratchpad as `Cargo.toml.devpatch`, and written out in CLAUDE.md section 7), and re-pin before the next tag.
 
 ## What was written, part by part
 
@@ -93,14 +93,14 @@ Tooling, all under the user's home, no root changes:
 - JS: `CI=true node scripts/test.js --watchAll=false <paths>`. Run before it: `node scripts/generate-swapkit-secrets.js` once (it writes a placeholder; suites importing the swap service fail without it).
   - `src/utils/znsDirectory.test.js` 39 tests, including the privacy test (every body byte-for-byte fixed, no name in any URL or body), no `zcashname-sdk` import anywhere in `public/` or `src/`, renderer cannot reach `mixnet_post_json`, global `fetch` never called.
   - All suites under `src/components/send`, `src/components/addressBook`, `src/components/history`, `src/utils/zns*`: **pass** (372 + 170 tests in the last runs). Two old tests were updated for the new reason texts. New: `useZnsNames.test.tsx`, TransferRow ZNS label and contact-wins test.
-  - The full suite has not been run in one go yet.
-- Rust: `cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch` 10/10. `cargo test -p zingolib --features nym --lib mixnet::fetch` was compiling at the time of writing.
+  - **Full suite: 180 suites, 2,220 tests, all pass** (`--maxWorkers=2`). `evidence/jest-full-run.txt`.
+- Rust: `cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch` 10/10. `cargo test -p zingolib --features nym --lib mixnet::fetch` 5/5. `evidence/rust-tests.txt`.
 
 ## What is broken / not done
 - **Phase 3 needs testnet coins.** Wallet 1's address is on its Receive screen (starts `utest1lh30es…`; kept out of this repo on purpose). Faucets: https://fauzec.com (1 TAZ), https://faucet.testnet.valargroup.dev (0.125). They have human checks, so Aaron or Nuralikhan must do it.
 - **tshark is not installed** (needs root: `sudo pacman -S wireshark-cli`). It's needed for the before/after capture evidence. Ask Aaron.
-- The submission repo has no submodules yet and isn't on GitHub.
-- Before submission: remove the Cargo path patch and pin the three zingolib crates to `aaronamire/zingolib` at an exact commit, then check that a clean clone builds.
+- A real clean-clone build (fresh checkout, `yarn setup`, `yarn neon`, `yarn mixnet`) has not been done end to end yet. The pin resolves, and the same code built with the path patch.
+- **Nym from this machine has been unreliable.** From 15:41 UTC the tunnel carried nothing for any host while Zingo reported "ready", and Zingo's own restart did not help (see `evidence/timing.md`). Our side fails closed correctly. For the demo, run it on a machine where the price fetch works, or retry later. The plan's suggestion of a server outside mainland China still applies.
 - The "View on zcashnames.com" button in `ToAddrBox.tsx` opens the explorer with the name in the URL, in the user's browser. It's a deliberate click, so it stays, and the README says so.
 - The error classifier in zl-netutils reports a connect timeout as `timed-out(<request timeout>)` instead of the connect bound. It's cosmetic and pre-existing.
 
@@ -117,8 +117,9 @@ Tooling, all under the user's home, no root changes:
 - Strings in `ZNS_FAILURE_TEXT` are English in code, like the rest of `NameResult.tsx`. Russian copy is for Nuralikhan if we move them to i18n.
 
 ## Next step
-1. Finish the timing series 2, summarize median, slowest and failures into `evidence/timing.md`.
-2. Commit the backoff and stats change in zingo-pc. Tag `mvp` in both forks.
-3. Set up the submission repo: submodules for both forks, push it private.
-4. Phase 3 when coins arrive: pay 0.001 TAZ to an existing testnet name (e.g. `amsterdam`) through the Send screen, and record the txid. Testnet coins have no value, so paying a stranger's name is fine. Registering our own name is out of scope.
-5. Phase 4 live: the payment from phase 3 must show `ZNS: name.zec · utest1…` in History.
+1. **Needs a human:** testnet coins to Wallet 1 (address given to Aaron in chat, also on the app's Receive screen). Then phase 3: pay 0.001 TAZ to `amsterdam` through the Send screen, record the txid, and check the pre-payment recheck in the UI.
+2. Phase 4 live: that payment must show `ZNS: amsterdam.zec · utest1…` in History, and a contact label must win.
+3. **Needs a human:** `sudo pacman -S wireshark-cli` (tshark), then the before/after capture (CLAUDE.md section 9). Stock app: check out `a300dab3` in a second worktree.
+4. Clean-clone build check from `aaronamire/zingo-private-names`.
+5. Phase 5 README: fill the TBDs (evidence links, limitations), then the video outline for Nuralikhan.
+6. Phase 6 (Track B port) only if all of the above is finished.
