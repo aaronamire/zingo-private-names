@@ -35,3 +35,18 @@ The address book held the contact "Amsterdam (amsterdam.zec)": an old-style cont
 - The received row shows only its txid: a shielded payment does not say who sent it, so nothing is guessed.
 - History search for `amsterdam` finds the payment. A made-up name finds nothing.
 - No request was made to label the row: the names come from the list main already holds.
+
+## Re-test with the final build (Sat 19 Dec 2026, about 04:55 to 05:00 UTC)
+
+After the zingolib fix (`1e6b01c5`), the native addon was rebuilt from the public fork at that exact commit (`yarn neon`, no local patch), and everything was run again in the app:
+
+| Check | Result |
+|---|---|
+| Wallet after re-sync | Both earlier transactions confirmed (received `fe0c3230…` at 4,759,949, sent `7d55fe90…` at 4,760,003). Balance 0.12398 TAZ = 0.125 − 0.001 − 0.00002 |
+| Testnet list over Nym | 11 names, 3,453 bytes, 2.8 to 3.2 s |
+| Mainnet list over Nym | 439 names, 140,500 bytes, 5.0 s; `101` resolves |
+| Unknown name | "No one has this name yet. Check the spelling." (now from the translation files) |
+| Mixnet off | Every lookup, the pre-payment check and history names refuse with `mixnet-off`. No download in 20 s. On again: names back within 20 s |
+| **Payment by typing the name** | Typed `amsterdam` in Send, picked `amsterdam.zec`, 0.001 TAZ. Review & send downloaded a fresh list over Nym; the dialog said "ZNS re-check: confirmed that the name still resolves to this exact address before signing." Route: Nym mixnet. **Txid `b4b47eee84cf29588ba553809507a38c56e8e2bfb1d3be52ecbe99501f3138a6`, confirmed in block 4,761,276** |
+
+**Not our bug, but it blocked sending until fixed:** on start, Zingo's "auto" server mode had picked `zcash.mysideoftheweb.com:19067`, which was stuck at block 4,753,470, about 7,800 blocks behind. The wallet stopped syncing ("wallet height 4760113 is more than 1000 blocks ahead of best chain height 4753470") and showed 0 TAZ available. Switching the server to `testnet.zec.rocks:443` (Settings > Server > List) fixed it in seconds. Stock Zingo's auto pick does not check how far behind a server is.
