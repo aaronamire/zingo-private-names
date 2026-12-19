@@ -79,6 +79,10 @@ Nym mixnet -> HTTPS -> ZNS server
 
 ## 4. Installation
 
+**Quickest: the prebuilt AppImage** (Linux x86_64, no build). Download `Zingo-PC-Private-Names-x86_64.AppImage` from the [release](https://github.com/aaronamire/zingo-private-names/releases/tag/linux-appimage-2026-12-19), `chmod +x` it and run it, then go to section 5. It was built by CI from the same commits and tested ([clean-clone.md](evidence/clean-clone.md)). It is unsigned: testnet only.
+
+**From source:**
+
 Tested on Linux x86_64 (Arch, and Ubuntu 24.04 in CI). You need:
 
 - Node 22 (Node 26 is refused by a dependency) and Yarn 1
@@ -90,11 +94,11 @@ Tested on Linux x86_64 (Arch, and Ubuntu 24.04 in CI). You need:
 git clone --recurse-submodules https://github.com/aaronamire/zingo-private-names
 cd zingo-private-names/zingo-pc
 yarn setup     # JS dependencies, about 3 min
-yarn neon      # Rust addon, builds zingolib from our fork at the pinned commit: about 25 min the first time
-yarn mixnet    # Zingo's nym-proxy, built from the same zingolib commit: about 20 min the first time
+yarn neon      # Rust addon, builds zingolib from our fork at the pinned commit: 13 to 25 min
+yarn mixnet    # Zingo's nym-proxy, built from the same zingolib commit: about 20 min
 ```
 
-Nothing points at a local path: `zingo-pc/native/Cargo.toml` pins zingolib, pepper-sync and zl-netutils to `aaronamire/zingolib` by exact commit, and `yarn mixnet` reads the same commit from `Cargo.lock`. The `zingolib/` submodule is there to read the change; the build doesn't need it.
+We ran exactly these steps in a fresh folder on 19 Dec, then `yarn start` ([clean-clone.md](evidence/clean-clone.md)). Nothing points at a local path: `zingo-pc/native/Cargo.toml` pins zingolib, pepper-sync and zl-netutils to `aaronamire/zingolib` by exact commit, and `yarn mixnet` reads the same commit from `Cargo.lock`. The `zingolib/` submodule is there to read the change; the build doesn't need it.
 
 ## 5. Running the Project
 
@@ -138,6 +142,7 @@ Live evidence is in `evidence/`:
 - `mixnet-off.txt`: with the mixnet off, every lookup refuses and nothing is downloaded.
 - `lock-test.txt`: the wallet stays writable during a download.
 - `jest-full-run.txt` (181 suites, 2,233 tests pass) and `rust-tests.txt` (10 netutils + 166 zingolib mixnet tests pass).
+- `clean-clone.md`: the README's install steps run in a fresh folder, and the AppImage, both tested with names over Nym.
 - `phase0/`: the first POSTs over Nym, with curl.
 
 ## 7. Project Limitations
@@ -156,6 +161,13 @@ See "Not solved" above. Also:
 ## Built before the event
 
 Built from Fri 18 Dec 2026 until before the opening at Sat 19 Dec 11:00 Astana (06:00 UTC): the zingolib POST change, the native method, the name directory, the UI changes and their tests (tagged `mvp` in both forks), the startup migration retry, the network capture, the testnet payment and the History check. Git history has the exact times, and the tag `pre-event-2026-12-19` (in this repo and both forks, with a [verification bundle](https://github.com/aaronamire/zingo-private-names/releases/tag/pre-event-2026-12-19)) marks the state at 21:35 UTC on 18 Dec. Anything committed after the opening is listed here before submission.
+
+## Work after the opening
+
+The event opened Sat 19 Dec 2026, 11:00 Astana (06:00 UTC). Everything above was built before then. Since the opening:
+
+- README: the AppImage download, the clean-clone results.
+- `evidence/clean-clone.md` (the test itself ran 05:45 to 06:30 UTC).
 
 ## Reused, with licenses
 
