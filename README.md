@@ -168,6 +168,7 @@ The event opened Sat 19 Dec 2026, 11:00 Astana (06:00 UTC). Everything above was
 
 - README: the AppImage download, the clean-clone results.
 - `evidence/clean-clone.md` (the test itself ran 05:45 to 06:30 UTC).
+- `PROGRESS.md` status update.
 
 ## Reused, with licenses
 

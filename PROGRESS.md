@@ -4,9 +4,18 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 
 ## Current phase
 
-**Phases 0 to 4 done and verified live. Phase 5 (evidence, README, CI) mostly done.** Left: video (Nuralikhan), making the repo public, the submission form, and the release tag at submission time. Phase 6 (Track B) not started.
+**Software done and verified.** Phases 0 to 4 live, phase 5 evidence complete except the capture re-run on the final build (needs root, see Next step). Phase 6 (Track B) deliberately not started.
 
-Last update: Sat 19 Dec 2026, about 02:30 Astana (Fri 21:30 UTC). Still before the event opens at 11:00 Astana.
+Last update: Sat 19 Dec 2026, 06:40 UTC (11:40 Astana). The event opened at 06:00 UTC; README "Work after the opening" lists every change since, and must be kept up to date.
+
+Added on 19 Dec (before the opening unless marked):
+- Live "name moved" test with a testnet name we registered (`evidence/name-moved.md`).
+- Lock test re-run on the final build (`evidence/lock-test.txt`).
+- Per-chain background refresh (zingo-pc `fe82aa76`), from a self-review of the Electron changes. The review found nothing else: hardcoded hosts, mixnet-ready gate, no clearnet path, native POST not in the preload allowlist, fixed size limit.
+- Clean clone: every README step in a fresh folder, then `yarn start`, then names over Nym with the clean build's own nym-proxy (`evidence/clean-clone.md`).
+- **AppImage:** built by CI (`zns-appimage.yml`, start it by pushing a tag `private-names-appimage-N` to the zingo-pc fork), tested here, attached to the submission repo's pre-release `linux-appimage-2026-12-19`.
+- `DEMO.md`: the video script.
+- Full JS suite 181 suites / 2,233 tests; Rust 10 + 166 (`evidence/`).
 
 Done since the previous update (all evidence in `evidence/`):
 - **Payment (phase 3 live):** coins came from the Valar faucet (0.125 TAZ, txid `fe0c3230…2b6f`). fauzec never paid: its node was ~8,800 blocks behind the chain tip, so its transactions expired. Paid contact "Amsterdam (amsterdam.zec)" 0.001 TAZ over Nym, with a fresh list checked before paying. txid `7d55fe900e36919f525a74fbd172fd824e551c92ac5cc5513ee2f3b4560bb04f`, block 4,760,003. `evidence/payment.md`.
@@ -146,7 +155,7 @@ tshark on all interfaces, same wallet, mixnet ready, same scripted steps (type `
 - Mainnet's two endpoints split the download time evenly (15 s each before a payment), so one slow endpoint can't block the other.
 
 ## Next step
-1. Watch CI on both forks go green; fix anything red.
-2. Release: tag the submission repo (e.g. `build-weekend-2026`) with a verification bundle (test logs, capture, timing, payment). Do it near submission so the hashes are final.
-3. Optional before the freeze (Sun 09:00 Astana): a full clean-clone run (`yarn setup`, `yarn neon`, `yarn mixnet`, `yarn start`) on a second machine; phase 6 (Track B) on a separate branch.
-4. Humans: video, Russian text check, make `aaronamire/zingo-private-names` public, submission form (Zingo × ZNS challenge + Category VI), Telegram post, open the upstream PR from `UPSTREAM-PR.md` if wanted.
+1. **Capture re-run on the final build** (`evidence/capture.md` was made with the pre-fix build; the transport is unchanged, so the result should be the same). Needs root for tshark: a human runs `sudo -v` (or adds the user to the `wireshark` group), then the scratchpad `capture.sh` / `analyze.sh` method in `evidence/capture.md`.
+2. At submission: bump submodules, run `scripts/verification-bundle.sh <tag>`, tag and release, list it under "Work after the opening".
+3. Humans: video (`DEMO.md`), Russian text check, make the repo public (this also makes the AppImage public), submission form ×2, Telegram, upstream PR from `UPSTREAM-PR.md` if wanted.
+4. `~/dev/clean-check` (the clean-clone folder) can be deleted.
