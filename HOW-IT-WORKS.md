@@ -42,7 +42,9 @@ It is exported from the addon but **not** listed in `public/preload.js`, so the 
 
 **Freshness:** typing uses a list under 5 minutes old. Before paying a saved contact, the list must be under 60 s old, else it is refreshed with a 30 s limit. History labels use a list up to 15 minutes old (display only). In the background, main refreshes every 3 minutes plus up to 90 s of random jitter, and after a failure retries in 15 s, doubling up to 3 minutes. Each chain has its own schedule.
 
-**Tests** (`src/utils/znsDirectory.test.js`, 42 tests): the **privacy test** resolves and reverses many names and checks that every request body is byte-for-byte the fixed one and that no name appears in any URL or body. Plus parsing a real testnet reply, the 32/33/63 character edges, malformed replies keeping the old list, chains kept apart, one download at a time, paging, expiry, no clearnet `fetch` ever called, no file loading `zcashname-sdk`, and the renderer unable to reach the native POST.
+**Server identity:** next to the list, every download sends a second fixed request, `{"jsonrpc":"2.0","id":1,"method":"status","params":{}}`, the same bytes for every user. The two go out side by side. The list is used only if the server reports the viewing key and treasury address published in the ZNS SDK (written into `ZNS_NETWORKS`) and says it is synced. A server says "not synced" for a few seconds while it takes in a block, so on that answer the directory waits 4 s and asks both requests again, once. The list fetched while the server was behind is never used. A refused server is "unavailable", never "not found". This catches a wrong or stale server. It can't catch a dishonest one, because the server reports its own key.
+
+**Tests** (`src/utils/znsDirectory.test.js`, 53 tests, 11 of them on the identity check): the **privacy test** resolves and reverses many names and checks that every request body is byte-for-byte the fixed one and that no name appears in any URL or body. Plus parsing a real testnet reply, the 32/33/63 character edges, malformed replies keeping the old list, chains kept apart, one download at a time, paging, expiry, no clearnet `fetch` ever called, no file loading `zcashname-sdk`, and the renderer unable to reach the native POST.
 
 ## 4. The transport gate (Zingo PC, Electron main)
 
@@ -63,6 +65,23 @@ Switching the mixnet off clears the lists, so names say "Names are unavailable w
 - **Pre-payment check** (`recheckZnsContacts.ts`): asks for a fresh list. If the name moved, the payment follows it (Zingo's existing flow). If the list can't load, it pays the saved address and says "could not check".
 - **Old contacts saved as a name** (`AddressbookImpl.ts`, `resolveStoredZnsAliasesWhenNamesLoad`): at startup they are moved to the address the name points to. Nym is never ready at startup, so this asks again every 30 s, up to 10 times, until names load. A "not found" from a loaded list ends it for that name.
 - **History** (`TransferRow.tsx`, `TransferDrawer.tsx`, `useZnsNames.ts`): a payment to an address with a ZNS name shows `ZNS: amsterdam.zec · utest15wkv…`. With several names, the first alphabetically plus a count. A saved contact label always wins. Only sends are named, because a shielded payment does not say who sent it. The detail panel says "not proof of identity", because anyone can register a name pointing at any address. Names are searchable in History.
+
+## 6. Get a name (Zingo PC, React)
+
+**Files:** `src/utils/znsClaim.ts` (the rules, no React), `src/components/receive/components/ClaimNameModal.tsx` (the screen), reached from Receive with **Get a name** on a unified address.
+
+- **Is it free?** Answered from the local list, as the user types. Asking a server "is alice free?" would tell it which name this user wants before they own it. An unavailable list is never shown as "free".
+- **Price:** the mint's table (`zcashme/zns-mint`, `pricing.rs`): $12,480 a year for 1 character down to $24 for 9, and $18 for 10 or more. Several years multiply; "forever" is four years' worth. Converted at the ZEC price Zingo already fetches over Nym: whole zatoshis per dollar, rounded up as the mint does, then 2% more. The mint keeps overpayment and refunds underpayment (and taken or reserved names) less 0.001 ZEC, and the screen says so. On testnet Zingo keeps no price, so the modal asks for it by the same Nym-only call.
+- **Claim:** after one more check against a list under a minute old, Send gets one ordinary payment: to the published treasury, that amount, memo `ZNS:claim:<term>:<name>:<address>` (the mint's exact format, read from its parser). The user reviews and sends it like any payment, over Nym. The modal refuses while Send holds another payment, so a claim is never mixed into it.
+- **Tests:** 25 on the rules (every price row, rounding, memo, every term parses as the mint's `Term`, checks) and 11 on the screen (exact treasury/amount/memo handed to Send, a name taken in the last minute caught, no list is never "free", no price, Send busy, only the local list and the treasury constant asked).
+
+## 7. On Zingo's new Nym client (Track B)
+
+Zingo PC's `dev` branch now runs Nym inside the wallet (zingolib `a71bd053d`, `NetworkAccess`), and has no HTTP-over-Nym method at all, while it still looks names up over the normal internet with `zcashname-sdk`.
+
+- **zingolib** (`aaronamire/zingolib`, branch `feat/zns-post-nym4`): `NetworkAccess::post_json(url, json_body, deadline, body_limit)` beside `get()`. Both go through one `send()`, and `fetch()` now takes the request and its body limit. Each call takes a **fresh Nym exit**, so the list download no longer shares an exit with the wallet's other traffic. Refused with the mixnet off, and before any request for a non-https URL, a zero deadline or a limit over 4 MiB. hyper follows no redirects. `LightClient::mixnet_access()` hands out an owned clone of the session's access, so the wallet lock is released before the request; the price fetch uses it too.
+- **Zingo PC** (branch `feat/zns-over-nym4`, from current `dev`): native `mixnet_post_json` takes that clone under the lock and posts after releasing it. Electron's `mixnetPost` reads the new client's status. Everything above the transport, the directory, screens and tests, is the same code.
+- **Live on testnet** (`evidence/track-b.md`): names over the in-wallet client, mixnet off refuses with no download, a wallet save doesn't wait for a list download, and `privatenamesdemo.zec` was claimed with Get a name.
 
 ## What the ZNS server sees now
 

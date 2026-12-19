@@ -7,7 +7,7 @@ Zcash Names lookups in the Zingo PC wallet that never tell the name server which
 
 **The problem.** Zingo PC sends payments through the Nym mixnet to hide your IP. But when you type a name like `alice`, stock Zingo asks the Zcash Names server `resolve {"query":"alice"}` straight from your IP, a moment before you pay. The server learns who is about to pay whom, and when.
 
-**What this is.** POST over the Nym mixnet in zingolib (Zingo's mixnet code could only GET), and a name directory in Zingo PC that downloads the **whole public list** over Nym with one fixed request, then answers every lookup on your machine: typing a name, checking a contact before paying, naming payments in History. If the mixnet isn't ready, names say so. **There is no fallback to the normal internet.**
+**What this is.** POST over the Nym mixnet in zingolib (Zingo's mixnet code could only GET), and a name directory in Zingo PC that downloads the **whole public list** over Nym with one fixed request, then answers every lookup on your machine: typing a name, checking a contact before paying, naming payments in History. If the mixnet isn't ready, names say so. **There is no fallback to the normal internet.** Before trusting a list, the wallet checks that the server reports the published ZNS registry. And you can **claim a name from the wallet**: whether it's free is checked on your machine, so no server learns which name you wanted.
 
 **Three results** (Zcash testnet, real Nym, all in [`evidence/`](evidence/)):
 
@@ -19,11 +19,13 @@ Zcash Names lookups in the Zingo PC wallet that never tell the name server which
 |---|---|
 | POST over the mixnet (zl-netutils, zingolib), no redirects, 4 MiB limit | **done**, Rust tests |
 | Native `mixnet_post_json`, wallet lock released before the request; not reachable from the renderer | **done**, measured live |
-| Name directory: fixed request, local forward and reverse lookup, fail closed, testnet and mainnet | **done**, 42 tests incl. a byte-for-byte privacy test; live on both networks |
+| Name directory: fixed request, local forward and reverse lookup, fail closed, testnet and mainnet | **done**, 53 tests incl. a byte-for-byte privacy test; live on both networks |
+| Server identity: a second fixed request (`status`); the list is used only if the server reports the published viewing key and treasury and is synced | **done**, 11 tests; live on all three endpoints and in the app over Nym ([identity-check.md](evidence/identity-check.md)) |
+| **Get a name**: claim a name from Receive. Availability from the local list, price from the mint's table at Zingo's Nym-fetched ZEC price, claim handed to Send as a normal payment with the mint's memo | **done**, 36 tests; live: `privatenamesdemo.zec` claimed (txid `1182dd76…91bbea06`), the mint confirmed by memo, and it resolved about two minutes after Confirm ([claim-name.md](evidence/claim-name.md)) |
 | Re-check of saved contacts before paying (60 s freshness) | **done**, live payment; live "name moved" warning with a testnet name we registered and moved |
 | Names in History, contact label first, "not proof of identity" | **done**, live screenshots |
 | Old contacts saved as a name, migrated once Nym is ready | **done**, live |
-| Port to Zingo's new in-process Nym client (zingo-pc PR #531) | **not done**, see Limitations |
+| Port to Zingo's new in-wallet Nym client (Zingo PC `dev` since PR #531) | zingolib `NetworkAccess::post_json`: **done**, tests and live POSTs through Nym ([track-b.md](evidence/track-b.md)). Zingo PC on current `dev`: **done**, live on testnet: names, mixnet off, lock test, and a name claimed (branch `feat/zns-over-nym4`) |
 
 ## 1. Team
 
@@ -56,6 +58,17 @@ zingolib -> zl-netutils     POST over SOCKS5 (socks5h: DNS resolves at the exit)
 Nym mixnet -> HTTPS -> ZNS server
 ```
 
+**What the challenge asked for.** The [Zingo × ZNS challenge](https://buildz.cash/challenge/zingo) lists six ideas, "not mandatory requirements". Where we stand on each:
+
+| # | Challenge idea | Here |
+|---|---|---|
+| 1 | POST in zingolib's Nym integration, for ZNS lookups | **Done**, on both of Zingo's Nym transports: the `nym-proxy` one Zingo PC 3.1.1 ships, and the in-wallet client on `dev`. |
+| 2 | Reverse lookup in payment history, routed through Nym | **Done, without asking at all.** A reverse-lookup request would hand the server your payment history even through Nym, so History names payments from the local list and sends nothing. |
+| 3 | Zcash.me profile verification before payment | Not done. |
+| 4 | In-app name registration | **Done**: Get a name, above. Moving a name to a new address uses the mint's one-time-code flow, which we ran by hand ([name-moved.md](evidence/name-moved.md)) but did not build into the app. |
+| 5 | Name-holder petitions | Not done. |
+| 6 | Message signing, identity verification | Not done. We show the opposite warning: a name pointing at an address proves nothing about who owns it. |
+
 ## 3. Zcash Integration
 
 - Built into **Zingo PC** (Electron wallet) and **zingolib** (its Rust wallet library), using zingolib's Nym mixnet transport.
@@ -71,10 +84,11 @@ Nym mixnet -> HTTPS -> ZNS server
 | Nym exit | Nothing | That someone contacted the ZNS server. Not the content, not your IP |
 
 **Not solved, and we say so:**
-- The ZNS server could serve a false list. Comparing its `viewing_key` with the published one catches a wrong server, not a dishonest one.
+- The ZNS server could serve a false list. Every download checks that the server reports the published viewing key and treasury and is synced, which catches a wrong or stale server, not a dishonest one: the server reports its key itself.
 - Wallet sync still uses the normal internet. That is Zingo's existing choice.
 - A name pointing at an address proves nothing about who owns it: the mint does not challenge new claims. History therefore shows `ZNS: name.zec · u1abc…xyz`, never the name alone, and your own contact label always wins.
-- With Zingo's current single-proxy setup, the list download may share a Nym exit with the wallet's own traffic. That exit could link "talks to ZNS" with "talks to a Zcash server". It still sees no name and no IP.
+- With the `nym-proxy` transport (Zingo PC 3.1.1), the list download may share a Nym exit with the wallet's own traffic. That exit could link "talks to ZNS" with "talks to a Zcash server". It still sees no name and no IP. The in-wallet client takes a fresh exit for every request, which removes this.
+- **Get a name** reveals the name to the ZNS mint when the claim payment arrives, as every claim does. It's the one moment a name leaves the machine, and only inside the encrypted memo of a shielded payment.
 - The "View on zcashnames.com" button opens the explorer in your browser with the name in the URL. That is a deliberate click and stays as it is.
 
 ## 4. Installation
@@ -113,7 +127,11 @@ yarn start     # dev server, then the Electron window
 4. **Fail closed:** Settings > Manage Nym > switch the mixnet off, and type a name again. Expected: "Names are unavailable while the Nym mixnet is off." Nothing is sent anywhere.
 5. **Pay a name:** get test coins (the Valar faucet at https://faucet.testnet.valargroup.dev pays 0.125 TAZ to a unified address), pick `amsterdam.zec` from the result, Review & send. The confirm dialog says "ZNS re-check: confirmed that the name still resolves to this exact address before signing." Afterwards History shows `ZNS: amsterdam.zec · utest15w…puv3vty7`.
 
+6. **Get a name:** Receive > Get a name. Type a long unused name (10 or more characters cost $18 a year). Expected: "…zec is free." and the price in TAZ. Review in Send fills Send with the ZNS treasury, the amount and the memo `ZNS:claim:1y:<name>:<your address>`. Sending it registers the name; it then resolves to your address within a few minutes. If a name is taken or reserved, the mint refunds the payment less 0.001.
+
 Mainnet names work the same in a mainnet wallet (439 names on 19 Dec). We used testnet for every payment.
+
+On Linux without a polkit agent, Zingo asks "Authorize transaction?" in a small window that can open behind the main one.
 
 ## 6. Testing
 
@@ -131,6 +149,8 @@ CI runs these on every push (badges at the top): formatting, all JS suites, both
 Key tests:
 - `src/utils/znsDirectory.test.js`, **privacy**: resolves and reverses many names and checks that every request body is exactly the fixed one, and that no name ever appears in a URL or body.
 - `src/utils/znsDirectory.test.js`, **no clearnet path**: with the mixnet refused, zero clearnet requests. No file loads `zcashname-sdk`. The renderer cannot reach the native POST.
+- `src/utils/znsDirectory.test.js`, **server identity**: a list is used only from a server reporting the published registry and synced; a server briefly "not synced" between blocks is asked again once, and the list fetched meanwhile is not used.
+- `src/utils/znsClaim.test.ts` and `ClaimNameModal.test.tsx`, **Get a name**: every price row and the mint's rounding; Send receives exactly the treasury, amount and memo; a name taken in the last minute is caught; an unavailable list is never shown as "free"; nothing but the local list and the treasury constant is asked.
 - `socks5_fetch` Rust tests: a POST carries its body and content type, does not follow a redirect, and respects the size limit.
 - `mixnet` Rust tests: the ZNS POST is mixnet-only (no poster when the transport is unattached or off, even under the "send over the normal internet" policy). A non-https or non-443 URL, a zero timeout and a body limit over 4 MiB are refused before any route is taken.
 
@@ -143,6 +163,9 @@ Live evidence is in `evidence/`:
 - `lock-test.txt`: the wallet stays writable during a download.
 - `jest-full-run.txt` (181 suites, 2,233 tests pass) and `rust-tests.txt` (10 netutils + 166 zingolib mixnet tests pass).
 - `clean-clone.md`: the README's install steps run in a fresh folder, and the AppImage, both tested with names over Nym.
+- `identity-check.md`: every endpoint reports the published registry; the check live in the app over Nym; the "not synced between blocks" finding.
+- `claim-name.md`: Get a name, live.
+- `track-b.md`, `trackb-live-series.txt` and `trackb-lock-test.txt`: the port to Zingo's in-wallet Nym client, live.
 - `phase0/`: the first POSTs over Nym, with curl.
 
 ## 7. Project Limitations
@@ -151,7 +174,8 @@ See "Not solved" above. Also:
 - **Nym can be slow or silent.** Measured from our dev machine (`evidence/timing.md`): a successful list download took 3 to 34 s, and for a stretch the tunnel carried nothing while Zingo still showed "ready". Names then say "Could not load names right now" and nothing falls back to the normal internet. Lookups are usually instant, because main keeps the list loaded in the background.
 - Before a payment to a contact saved from a name, the wallet wants a list under 60 s old. If Nym can't deliver one within 30 s, the payment goes to the saved address with "could not check", which is Zingo's existing behaviour.
 - The name lookup failure texts are in all five of Zingo's languages. The Spanish, Portuguese, Russian and Turkish versions were written with AI help and are not yet checked by native speakers.
-- **Zingo is moving to a new Nym client.** Zingo PC PR #531 replaces the separate `nym-proxy` with a Nym client inside zingolib, and removes the `mixnet_fetch` method our POST sits beside. We built on the transport Zingo PC ships today. The port is small and contained: the new transport's `NetworkAccess` already has `get()` over a shared `fetch()`, so a `post_json()` beside it, plus a handle the wallet hands out, replaces our `MixnetPoster`. The Electron side calls one function, `mixnetPost`, and does not change.
+- **Two Nym transports.** The submission is built on the `nym-proxy` transport that Zingo PC 3.1.1 ships. Zingo PC `dev` has since moved to a Nym client inside the wallet (PR #531). We ported to it: `NetworkAccess::post_json` in zingolib, and our Zingo PC changes on current `dev` (branch `feat/zns-over-nym4`). It works live on testnet ([track-b.md](evidence/track-b.md)), but it builds on a Zingo branch that hasn't been released yet, so the capture and the install steps here stay on Track A.
+- **Get a name prices at Zingo's ZEC rate, not the mint's.** The mint uses the most favourable of its last 120 price readings, so the two differ slightly. We add 2%. The mint keeps any overpayment and refunds an underpayment less 0.001; the screen says so. Names reserved for Zcash.me profile holders can't be checked locally, so a claim for one is refunded less 0.001.
 
 ## 8. Demo
 
@@ -170,6 +194,11 @@ The event opened Sat 19 Dec 2026, 11:00 Astana (06:00 UTC). Everything above was
 - `evidence/clean-clone.md` (the test itself ran 05:45 to 06:30 UTC).
 - `PROGRESS.md` status update.
 - `evidence/capture.md`: the capture re-run with the final build from the clean clone (06:37 UTC): again 0 off-loopback packets mention a ZNS host or a name, now 0 of 96,540.
+- **Server identity check** (zingo-pc `11607032`, `1bb9e0f9`): the `status` request, the check and its retry; `evidence/identity-check.md`.
+- **Get a name** (zingo-pc `ce1599d3`, `1bb9e0f9`): claim a name from Receive; `evidence/claim-name.md`.
+- History drawer text translated (zingo-pc `43020b08`); a formatting fix (zingo-pc `b741cf62`).
+- **Port to Zingo's in-wallet Nym client**: zingolib `029e3ca8` (branch `feat/zns-post-nym4`) and zingo-pc `d9aa73f2` (branch `feat/zns-over-nym4`); `evidence/track-b.md`.
+- `HOW-IT-WORKS.md` sections 6 and 7, `DEMO.md` and `UPSTREAM-PR.md` updated for the above.
 
 ## Reused, with licenses
 

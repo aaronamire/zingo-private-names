@@ -1,0 +1,15 @@
+08:25:44 run 1: finished in 24.87s  wall 26s
+08:26:06 run 2: finished in 21.34s  wall 22s
+08:26:42 run 3: finished in 35.42s  wall 36s
+08:27:07 run 4: finished in 24.03s  wall 25s
+08:27:28 run 5: test result: FAILED finished in 20.30s  wall 21s
+thread 'uplink::tests::live_nym_access_posts_json_through_an_exit' (405210) panicked at crates/netutils/src/uplink/tests.rs:536:5:
+assertion `left == right` failed: {"id":1,"jsonrpc":"2.0","result":{"synced":false,"synced_height":4761799,"treasury_address":"utest1tquw9k9q… (the published testnet treasury)","viewing_key":"uviewtest1gkq78nse… (the published testnet viewing key, truncated)
+  left: Bool(false)
+ right: Bool(true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+08:27:50 run 6: finished in 21.85s  wall 22s
+08:28:16 run 7: finished in 25.76s  wall 26s
+08:28:38 run 8: finished in 21.48s  wall 22s

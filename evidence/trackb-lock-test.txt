@@ -1,0 +1,5 @@
+{"run":1,"A":{"save_took_ms":1,"download":{"ok":true,"done_ms":1}},"B":{"save_took_ms":3250,"price":{"ok":false,"done_ms":4023}}}
+{"run":2,"A":{"save_took_ms":2,"download":{"ok":false,"done_ms":0}},"B":{"save_took_ms":2283,"price":{"ok":true,"done_ms":3783}}}
+{"run":3,"A":{"save_took_ms":121,"download":{"ok":false,"done_ms":23623}},"B":{"save_took_ms":2832,"price":{"ok":true,"done_ms":3249}}}
+{"run":4,"A":{"list_age_before_s":141,"save_took_ms":1,"download":{"ok":true,"done_ms":3484}}}
+{"run":5,"A":{"list_age_before_s":25,"save_took_ms":2,"download":{"ok":true,"done_ms":4}}}

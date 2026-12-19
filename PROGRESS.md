@@ -4,9 +4,18 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 
 ## Current phase
 
-**Software done and verified.** Phases 0 to 4 live, phase 5 evidence complete, including the capture re-run on the final build (06:37 UTC, 0 of 96,540 off-loopback packets). Phase 6 (Track B) deliberately not started.
+**After the opening: three additions, each on a branch first, merged only once tested.** Feature freeze Sun 20 Dec 04:00 UTC (09:00 Astana). Every commit after 06:00 UTC 19 Dec must be listed in README "Work after the opening".
 
-Last update: Sat 19 Dec 2026, 06:40 UTC (11:40 Astana). The event opened at 06:00 UTC; README "Work after the opening" lists every change since, and must be kept up to date.
+Last update: Sat 19 Dec 2026, ~09:45 UTC.
+
+Since the opening (19 Dec, after 06:00 UTC):
+- **Server identity check** (zingo-pc `11607032`, `1bb9e0f9`, merged into `feat/zns-over-mixnet`): a second fixed request, `status`, beside every list download. The list is used only if the server reports the SDK's published viewing key and treasury and is synced. A "not synced" answer gets one retry of both requests after 4 s (servers report not-synced briefly between blocks: seen live 1 in 9). 53 directory tests. Live in the app: 13 then 14 names, status 808 B and list ~4 KB side by side in ~3.5 s. `evidence/identity-check.md`.
+- **Get a name** (zingo-pc `ce1599d3`, `1bb9e0f9`, merged): Receive > Get a name. Free/taken from the local list (typing sends nothing), price from the mint's table (`zns-mint` `pricing.rs`) at Zingo's Nym-fetched ZEC price +2% (on testnet the modal asks the price itself: Zingo keeps none there), then Send is filled with treasury + amount + `ZNS:claim:<term>:<name>:<ua>` after a recheck on a list under 60 s old. 25 + 11 tests. **Paid live** at 10:36 UTC from the Track B build: `privatenamesdemo.zec`, txid `1182dd76…91bbea06`, the mint's "Thanks for claiming" memo came back, and the name resolved from the next list. Earlier "stuck at Sending it through NYM" runs were the unseen "Authorize transaction?" dialog (gotcha below), not Nym; I misread them at first. `evidence/claim-name.md`. Wallet now about 0.0627 TAZ.
+- **Track B** (phase 6), **done and live**: zingolib `aaronamire/zingolib@029e3ca8` (branch `feat/zns-post-nym4` on `a71bd053d`): `NetworkAccess::post_json` + `LightClient::mixnet_access`; fmt/clippy clean, tests pass, live POSTs through Nym. Zingo PC `aaronamire/zingo-pc@d9aa73f2` (branch `feat/zns-over-nym4` from upstream `dev` `c784cc43`, worktree `/home/xan/dev/zingo-pc-nym4`): 916 JS tests pass, tsc clean, addon built, live on testnet (names, mixnet off, lock test, the claim). `evidence/track-b.md`. Not done there: capture, timing series, dupes-gate. To run it: `yarn react-start` in the worktree, then electron with `HOME`/`XDG_DATA_HOME`/`XDG_CONFIG_HOME` pointed at the scratchpad `nym4home` (a copy of the wallet and of `~/.config/Zingo PC`), DevTools port 9223. Move `src/native.node` out before running Jest there (587 MB breaks Jest).
+- **Two copies of the testnet wallet** now exist (the original and the Track B sandbox copy). Same seed, so both are correct after a sync; just don't send from both at once.
+- Fixed: prettier had reformatted upstream lines of `electron.js`, which broke `nativeIpc.test.ts` in CI (`b741cf62`). Don't run prettier --write on `public/electron.js`.
+- **Don't edit files under `zingo-pc/public` while the dev app is sending**: the dev server reloads the window.
+- Docs: README (challenge-ideas table, new rows, "Work after the opening"), HOW-IT-WORKS sections 6 and 7, DEMO (Get a name scene), UPSTREAM-PR (now targets zingolib `dev` with the Track B commit).
 
 Added on 19 Dec (before the opening unless marked):
 - Live "name moved" test with a testnet name we registered (`evidence/name-moved.md`).

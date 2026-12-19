@@ -1,31 +1,43 @@
-# Draft pull request for zingolabs/zingolib
+# Draft pull requests for Zingo
 
-For Aaron to open (our project rules leave PRs on other people's repos to a human). Open it as a **draft** from `aaronamire/zingolib:feat/zns-over-mixnet` into `zingolabs/zingolib:dev`. First drop the fork-only workflow `.github/workflows/zns-post-over-mixnet.yaml` and rebase onto current `dev`. The branch is based on `1b088d2c`, the commit Zingo PC pins, which is older than `dev`. Expect conflicts with the Nym 4 work.
+For Aaron to open (our project rules leave PRs on other people's repos to a human). Open both as **drafts**.
+
+The first is the one that matters: it targets the Nym client Zingo uses now, applies to current `dev` with no rebase, and is small. The Track A change (SOCKS5 `nym-proxy`) is in the second section, for reference. Zingo PC `dev` no longer uses that transport.
 
 ---
 
-**Title:** feat(netutils, zingolib): POST a JSON body over the mixnet, with an owned route
+## 1. zingolib: `aaronamire/zingolib:feat/zns-post-nym4` into `zingolabs/zingolib:dev`
+
+One commit on `a71bd053d` (the commit Zingo PC `dev` pins), 4 files, about 220 lines with tests. No fork-only files to drop.
+
+**Title:** feat(netutils): NetworkAccess::post_json through a fresh Nym exit
 
 **Body:**
 
-Zingo PC PR #439 says routing Zcash Names lookups over the mixnet "belongs in zingolib" and is "to follow". This is that piece, for the SOCKS5 (`nym-proxy`) transport Zingo PC ships today.
+Zingo PC PR #439 says routing Zcash Names lookups over the mixnet "belongs in zingolib" and is "to follow". This is the zingolib piece for the in-process Nym client.
 
-ZNS speaks JSON-RPC, which needs a POST, and the mixnet fetch could only GET.
+Zcash Names speaks JSON-RPC, which needs a POST. `NetworkAccess` has only `get()`, so Zingo PC still resolves names with `zcashname-sdk` over the normal internet, from the user's IP, seconds before a payment that then goes out over Nym.
 
 **What changes**
 
-- `zl-netutils` (`socks5_fetch.rs`): `GetRequest` becomes `HttpRequest` with an optional JSON body. `None` sends the same GET as before. `Some` sends a POST with `content-type: application/json` and **no redirects** (a redirect must not carry the body to another host). New `ConduitDial::post_json_response`, sharing one private `response()` with `fetch_response`.
-- `zingolib` (`mixnet/fetch.rs`): `fetch_url` takes a `FetchRequest`. `FetchRequest::check` holds the refusals that need no route (exit-policy URL, zero timeout, body limit over `POST_BODY_LIMIT_MAX` = 4 MiB, the ZNS server's own maximum). GET keeps its 1 MiB limit and 10 s connect bound. A POST may connect for its whole deadline, because through the mixnet the SOCKS5 and TLS handshakes alone often pass 10 s (measured: 7 of 10 list downloads failed at the 10 s bound).
-- `zingolib` (`lightclient/mixnet.rs`): `LightClient::mixnet_poster()` returns a `MixnetPoster` that owns its route (`Arc` of the exit pools plus the session conduit). A caller holding the wallet behind a lock can take the poster, release the lock, and then make the request. `fetch_over_mixnet` goes through the same path, with its refusals still before the route.
+- `NetworkAccess::post_json(url, json_body, deadline, body_limit)`, beside `get()`. Both go through one private `send()`, so a POST takes the same route a GET does: a fresh Nym exit per call, and `SenderExposed` with the mixnet off. `fetch()` now takes the request and its body limit instead of building a GET itself.
+- Refused before any request: a non-https URL (`NotHttps`, as `get()`), a zero deadline (`ZeroDeadline`), a body limit over `POST_BODY_LIMIT_MAX` = 4 MiB, the Zcash Names resolver's own response limit (`BodyLimitTooLarge`).
+- The request carries `content-type: application/json`. hyper's client follows no redirect, so a POST can't be sent on to another host.
+- `LightClient::mixnet_access()` returns an owned clone of the session's `NetworkAccess`: `Offline` with no session, `GetClientError::MixnetOff` with the mixnet off. A host holding the client behind a lock can take it, release the lock, and then make the request. (Zingo PC's `zec_price_over_mixnet` holds the read lock across the price fetch today; measured on the older transport, a wallet save waited 1,194 ms behind a mixnet GET.) `update_current_price` now uses it, keeping its `PriceError::SenderExposed`.
 
-**Why the owned route.** Zingo PC's `mixnet_fetch` holds the wallet's read lock for the whole network call. Measured in Zingo PC: saving the wallet waited 1,194 ms behind a mixnet GET, but returned in 129 ms during a POST made through `MixnetPoster`.
+**Tests**
+- the request's method, body and content type;
+- the four refusals, with no network;
+- an offline client hands out no access;
+- live: a POST to the Zcash Names testnet resolver through Nym. 8 of 8 crossed Nym in one series (21 to 35 s each including Nym start-up). One of those 8 failed an assertion we then removed: the resolver said `synced: false` for a moment between blocks. The test now checks the answer is the registry's, not the server's momentary sync state.
+- `cargo fmt --check`; `cargo clippy -p zingolib -p zingolib-cli --features nym --all-targets -D warnings` and the same for `zl-netutils`: clean.
 
-**Tests.**
-- netutils: the POST carries its body and content type; the GET stays bodyless; a 307 is not followed (removing the redirect policy fails this test); an over-limit reply is refused.
-- zingolib: the POST is mixnet-only (no poster when unattached or switched off, even under the nakednet send policy); the `check` refusals.
-
-**Scope.** Track A only. The in-process Nym client on `dev` would take a `post_json()` beside `NetworkAccess::get()`, sharing `fetch()`, plus a clone of the access the wallet hands out. That would be a follow-up.
+**Use:** Zingo PC `aaronamire/zingo-pc:feat/zns-over-nym4` (from current `dev`) downloads the whole name list with one fixed request through this, and answers lookups locally. That would be a separate Zingo PC PR.
 
 **AI disclosure** (per `AI_POLICY.md`): written with Claude Code (Anthropic). Reviewed by me; I can explain every line.
 
-Live use: https://github.com/aaronamire/zingo-pc/tree/feat/zns-over-mixnet (Zingo PC side, built for Zcash Build Weekend Kazakhstan).
+---
+
+## 2. For reference: the Track A change
+
+`aaronamire/zingolib:feat/zns-over-mixnet`, on `1b088d2c` (what Zingo PC 3.1.1 ships). POST over the SOCKS5 `nym-proxy` transport (`socks5_fetch.rs` `HttpRequest` with an optional JSON body, no redirects; `FetchRequest::check`; an owned `MixnetPoster`). Zingo PC `dev` has since removed that transport (PR #531), so this would only matter for a 3.1.x maintenance release. Drop the fork-only workflow `.github/workflows/zns-post-over-mixnet.yaml` before opening it.
