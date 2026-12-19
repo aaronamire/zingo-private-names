@@ -50,3 +50,11 @@ After the zingolib fix (`1e6b01c5`), the native addon was rebuilt from the publi
 | **Payment by typing the name** | Typed `amsterdam` in Send, picked `amsterdam.zec`, 0.001 TAZ. Review & send downloaded a fresh list over Nym; the dialog said "ZNS re-check: confirmed that the name still resolves to this exact address before signing." Route: Nym mixnet. **Txid `b4b47eee84cf29588ba553809507a38c56e8e2bfb1d3be52ecbe99501f3138a6`, confirmed in block 4,761,276** |
 
 **Not our bug, but it blocked sending until fixed:** on start, Zingo's "auto" server mode had picked `zcash.mysideoftheweb.com:19067`, which was stuck at block 4,753,470, about 7,800 blocks behind. The wallet stopped syncing ("wallet height 4760113 is more than 1000 blocks ahead of best chain height 4753470") and showed 0 TAZ available. Switching the server to `testnet.zec.rocks:443` (Settings > Server > List) fixed it in seconds. Stock Zingo's auto pick does not check how far behind a server is.
+
+## Third payment, recorded for the demo video (Sat 19 Dec 2026, about 11:17 to 11:19 UTC)
+
+Our build (zingo-pc `b741cf62`, Track A), testnet, mixnet on. Typed `almatymeetup`, picked `almatymeetup.zec` (not a contact), 0.001 TAZ. The confirm dialog said "ZNS re-check: confirmed that the name still resolves to this exact address before signing." and "Route: Nym mixnet". After Authorize, "Sending it through NYM" took about 37 s, then "In the mempool".
+
+- txid `82df96f7188e3f103d4194b31bee76084826dfb415eec2d91d12bb9a1ea93879`
+- History then showed `ZNS: almatymeetup.zec +1 · utest1ht…zs9d67sc`. The `+1` is `almatyvoter.zec`, which points at the same address; the drawer lists both and says "not proof of identity".
+- A connection monitor (`ss`, no root) ran during the whole scene: Zingo opened 0 connections to a ZNS server; its list refresh and the send went to the local Nym proxy only.
