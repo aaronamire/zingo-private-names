@@ -31,6 +31,8 @@ Zcash Names speaks JSON-RPC, which needs a POST. `NetworkAccess` has only `get()
 - an offline client hands out no access;
 - live: a POST to the Zcash Names testnet resolver through Nym. 8 of 8 crossed Nym in one series (21 to 35 s each including Nym start-up). One of those 8 failed an assertion we then removed: the resolver said `synced: false` for a moment between blocks. The test now checks the answer is the registry's, not the server's momentary sync state.
 - `cargo fmt --check`; `cargo clippy -p zingolib -p zingolib-cli --features nym --all-targets -D warnings` and the same for `zl-netutils`: clean.
+- `dupes-gate` (cargo-dupes 0.2.1): passed, 0 exact groups, no stale entries.
+- Used end to end by Zingo PC on `dev` (`aaronamire/zingo-pc@d9aa73f2`): names over the in-wallet client, mixnet off refusing, and a wallet save not waiting on a download, live on testnet.
 
 **Use:** Zingo PC `aaronamire/zingo-pc:feat/zns-over-nym4` (from current `dev`) downloads the whole name list with one fixed request through this, and answers lookups locally. That would be a separate Zingo PC PR.
 

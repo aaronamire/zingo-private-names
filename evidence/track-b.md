@@ -27,7 +27,7 @@ zingolib, branch `feat/zns-post-nym4`:
 - `cargo clippy -p zingolib -p zingolib-cli --features nym --all-targets -- -D warnings`: clean. Same for `zl-netutils` with `nym`.
 - Unit tests pass, including `post_json_refuses_before_any_request`, `json_post_shape` and `an_offline_client_hands_out_no_access`. The `uplink` suite: 10 of 10.
 - Live: `live_nym_access_posts_json_through_an_exit` POSTs the `status` body to the ZNS testnet server through a real Nym exit. In a series of 8 (`trackb-live-series.txt`) all 8 were carried through Nym; 7 passed, 1 failed its assertion because the server answered `synced: false` between blocks. The test no longer asserts that, and 3 further runs passed. The app's own identity check retries that case (`identity-check.md`).
-- Not run: zingolib's `dupes-gate` (needs `cargo-dupes` installed).
+- zingolib's `dupes-gate` (cargo-dupes 0.2.1, the version it pins): "Check passed. No stale entries found." 0 exact duplicate groups; 16 near groups, within its ceiling.
 
 Zingo PC, branch `feat/zns-over-nym4`:
 - 916 of 916 JS tests in `src/utils`, `src/components/{send,receive,history,addressBook}` and `src/rpc` pass. One suite, `uris.test.js`, can't load because it needs the native addon, which Jest can't read at 587 MB.
