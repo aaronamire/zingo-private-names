@@ -11,7 +11,7 @@ Zcash Names lookups in the Zingo PC wallet that never tell the name server which
 
 **Three results** (Zcash testnet, real Nym, all in [`evidence/`](evidence/)):
 
-* **The leak is gone.** Same wallet, same three lookups. Stock Zingo PC: 3 DNS questions and 3 TLS connections to `light.zcash.me` from the machine. Ours: **0 of 68,129** captured packets off loopback mention a ZNS host or a name. ([capture.md](evidence/capture.md))
+* **The leak is gone.** Same wallet, same three lookups. Stock Zingo PC: 3 DNS questions and 3 TLS connections to `light.zcash.me` from the machine. Ours: **0 of 68,129** captured packets off loopback mention a ZNS host or a name, and 0 of 96,540 again with the final build. ([capture.md](evidence/capture.md))
 * **A real payment to a name.** A contact saved from `amsterdam.zec` was re-checked against a fresh list over Nym before paying, and the payment went out over Nym: txid `7d55fe90…560bb04f`, block 4,760,003. History then names it `ZNS: amsterdam.zec · utest15w…puv3vty7` from the local list, with no request. A second payment, made by typing the name, went through with the final build: txid `b4b47eee…3138a6`, block 4,761,276. ([payment.md](evidence/payment.md))
 * **The wallet doesn't freeze.** Saving the wallet during our list download took 129 ms. During Zingo's existing mixnet GET it took 1,194 ms, because that GET holds the wallet lock for the whole request. ([lock-test.txt](evidence/lock-test.txt))
 
@@ -169,6 +169,7 @@ The event opened Sat 19 Dec 2026, 11:00 Astana (06:00 UTC). Everything above was
 - README: the AppImage download, the clean-clone results.
 - `evidence/clean-clone.md` (the test itself ran 05:45 to 06:30 UTC).
 - `PROGRESS.md` status update.
+- `evidence/capture.md`: the capture re-run with the final build from the clean clone (06:37 UTC): again 0 off-loopback packets mention a ZNS host or a name, now 0 of 96,540.
 
 ## Reused, with licenses
 

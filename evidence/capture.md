@@ -73,3 +73,26 @@ The only place `light.zcash.me` appears is **on loopback**, at the download:
 sudo tshark -p -i any -f 'udp port 53 or tcp' -w - > run.pcapng   # while typing a name in Send
 tshark -r run.pcapng -Y 'dns.qry.name contains "zcash" || tls.handshake.extensions_server_name contains "zcash"'
 ```
+
+## Re-run with the final build (Sat 19 Dec 2026, 06:37 to 06:39 UTC)
+
+Same tshark filter and the same three scripted steps, against the **final build from the clean clone** (zingo-pc `45c3957a`, native addon and nym-proxy built from `aaronamire/zingolib@1e6b01c5` in a fresh folder, see `clean-clone.md`). Same testnet wallet, mixnet ready. The pre-payment step took 2.45 s because it downloaded a fresh list over Nym during the capture.
+
+```
+start 2026-12-19T06:37:18Z
+typed amsterdam     -> "Your contact Amsterdam (amsterdam.zec) · utest1...v3vty7"   (1.0 s after typing)
+pre-payment almatyvoter -> ok, 2450 ms (fresh list over Nym)
+typed almatymeetup  -> "Not in your contacts · utest1...9d67sc"   (1.0 s after typing)
+end 2026-12-19T06:38:56Z
+```
+
+| | Whole capture | Off loopback (left the machine) |
+|---|---|---|
+| Packets | | 96,540 |
+| DNS questions for a ZNS host | 0 | **0** |
+| TLS server name of a ZNS host | 1 | **0** |
+| Packets containing `zcash.me` / `zcashnames` | 2 / 0 | **0 / 0** |
+| Packets containing `amsterdam` / `almatyvoter` / `almatymeetup` | 0 / 0 / 0 | **0 / 0 / 0** |
+| Packets containing `"method":"resolve"` | 0 | **0** |
+
+The two `zcash.me` packets are `127.0.0.1:58768 -> 127.0.0.1:36411` at 06:38:25: the SOCKS5 request and the TLS ClientHello handed to the local proxy. `ss` showed port 36411 is `nym-proxy`. From there it leaves as Nym traffic. Same result as the 18 Dec run with the earlier build.

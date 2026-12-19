@@ -4,7 +4,7 @@ A new session must be able to continue from this file alone. Read `CLAUDE.md` fi
 
 ## Current phase
 
-**Software done and verified.** Phases 0 to 4 live, phase 5 evidence complete except the capture re-run on the final build (needs root, see Next step). Phase 6 (Track B) deliberately not started.
+**Software done and verified.** Phases 0 to 4 live, phase 5 evidence complete, including the capture re-run on the final build (06:37 UTC, 0 of 96,540 off-loopback packets). Phase 6 (Track B) deliberately not started.
 
 Last update: Sat 19 Dec 2026, 06:40 UTC (11:40 Astana). The event opened at 06:00 UTC; README "Work after the opening" lists every change since, and must be kept up to date.
 
@@ -155,7 +155,6 @@ tshark on all interfaces, same wallet, mixnet ready, same scripted steps (type `
 - Mainnet's two endpoints split the download time evenly (15 s each before a payment), so one slow endpoint can't block the other.
 
 ## Next step
-1. **Capture re-run on the final build** (`evidence/capture.md` was made with the pre-fix build; the transport is unchanged, so the result should be the same). Needs root for tshark: a human runs `sudo -v` (or adds the user to the `wireshark` group), then the scratchpad `capture.sh` / `analyze.sh` method in `evidence/capture.md`.
-2. At submission: bump submodules, run `scripts/verification-bundle.sh <tag>`, tag and release, list it under "Work after the opening".
-3. Humans: video (`DEMO.md`), Russian text check, make the repo public (this also makes the AppImage public), submission form ×2, Telegram, upstream PR from `UPSTREAM-PR.md` if wanted.
-4. `~/dev/clean-check` (the clean-clone folder) can be deleted.
+1. At submission: bump submodules, run `scripts/verification-bundle.sh <tag>`, tag and release, list it under "Work after the opening".
+2. Humans: video (`DEMO.md`), Russian text check, make the repo public (this also makes the AppImage public), submission form ×2, Telegram, upstream PR from `UPSTREAM-PR.md` if wanted.
+3. `~/dev/clean-check` (the clean-clone folder) can be deleted.
