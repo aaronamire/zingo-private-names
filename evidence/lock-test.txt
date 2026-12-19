@@ -3,3 +3,17 @@
 {"save_started_at_ms":1500,"save_took_ms":129,"download":{"ok":true,"done_ms":3244}}
 ## B. contrast: during the existing mixnet_fetch GET (holds the read lock for the whole request)
 {"save_started_at_ms":1500,"save_took_ms":1194,"get":{"status":405,"done_ms":2448}}
+
+# Re-run with the final build (addon from aaronamire/zingolib@1e6b01c5), 2026-12-19 ~05:40Z
+# Same method: start the request, save the wallet (exclusive lock) 1.5 s later, time the save.
+## run 1
+A (our POST, list download over Nym): {"save_took_ms":274,"download":{"ok":true,"done_ms":6121}}   <- save done long before the download
+B (existing mixnet_fetch GET):        {"save_took_ms":1739,"get":{"status":405,"done_ms":2330}}
+## run 2
+A: {"save_took_ms":1,"download":{"ok":true,"done_ms":2491}}
+B: {"save_took_ms":841,"get":{"status":405,"done_ms":2341}}   <- save ends when the GET ends (1500 + 841 = 2341)
+## run 3 (A not valid: a background refresh had just loaded the list, so no download was in flight)
+A: {"save_took_ms":2,"download":{"ok":true,"done_ms":0}}
+B: {"save_took_ms":663,"get":{"status":405,"done_ms":1924}}
+# Every B save waited for its GET to finish. No A save waited for its download.
+# (The GET answers 405: the ZNS server takes POST only. It's used here only as a mixnet request that holds the lock.)
