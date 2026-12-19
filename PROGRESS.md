@@ -20,6 +20,7 @@ Done since the previous update (all evidence in `evidence/`):
 - **CI:** both forks run checks on every push to `feat/zns-over-mixnet` (badges in the README). zingo-pc has an in-fork draft PR #1 (our own fork, not upstream) so upstream's own CI runs too.
 - **Upstream PR draft:** `UPSTREAM-PR.md`. Opening it is for Aaron.
 - **Full live re-test with the final build** (addon rebuilt from `aaronamire/zingolib@1e6b01c5`, 19 Dec ~05:00 UTC): lists on both networks, mixnet off, translated texts, and a **second payment, this time by typing the name**: txid `b4b47eee…3138a6`, block 4,761,276. `evidence/payment.md`.
+- **Live "name moved" test** (19 Dec 05:24 to 05:36 UTC): claimed `privatenamestest` on testnet (0.03 TAZ), saved it as a contact, moved it to a second address of ours (update request, mint's one-time code by memo, code sent back), then started a payment to the old address: the confirm dialog said "privatenamestest.zec points to a new address". Cancelled. `evidence/name-moved.md`. Wallet has about 0.089 TAZ left. The two addresses and the code are only in the scratchpad, never in the repo.
 - **Demo risk (stock Zingo):** "auto" server mode can pick a stale testnet server (`zcash.mysideoftheweb.com:19067` was ~7,800 blocks behind). Sync stops and "Available" shows 0. Before recording, set Settings > Server > List > `testnet.zec.rocks:443`.
 
 ## Workspace

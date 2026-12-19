@@ -20,7 +20,7 @@ Zcash Names lookups in the Zingo PC wallet that never tell the name server which
 | POST over the mixnet (zl-netutils, zingolib), no redirects, 4 MiB limit | **done**, Rust tests |
 | Native `mixnet_post_json`, wallet lock released before the request; not reachable from the renderer | **done**, measured live |
 | Name directory: fixed request, local forward and reverse lookup, fail closed, testnet and mainnet | **done**, 42 tests incl. a byte-for-byte privacy test; live on both networks |
-| Re-check of saved contacts before paying (60 s freshness) | **done**, live payment |
+| Re-check of saved contacts before paying (60 s freshness) | **done**, live payment; live "name moved" warning with a testnet name we registered and moved |
 | Names in History, contact label first, "not proof of identity" | **done**, live screenshots |
 | Old contacts saved as a name, migrated once Nym is ready | **done**, live |
 | Port to Zingo's new in-process Nym client (zingo-pc PR #531) | **not done**, see Limitations |
@@ -79,24 +79,37 @@ Nym mixnet -> HTTPS -> ZNS server
 
 ## 4. Installation
 
-Prerequisites: Linux x86_64, Node 22 (Node 26 is refused by a dependency), Yarn 1, rustup, a C toolchain, about 30 GB free disk.
+Tested on Linux x86_64 (Arch, and Ubuntu 24.04 in CI). You need:
+
+- Node 22 (Node 26 is refused by a dependency) and Yarn 1
+- rustup (the right Rust version installs itself from `rust-toolchain.toml`)
+- a C toolchain, cmake, the protobuf compiler, sqlite and pkg-config. On Ubuntu: `sudo apt-get install build-essential cmake protobuf-compiler libsqlite3-dev pkg-config`, plus Electron's usual libraries (`libgtk-3-0 libnss3 libasound2t64`)
+- about 30 GB free disk and 8 GB RAM
 
 ```bash
-git clone --recursive <this repo>
+git clone --recurse-submodules https://github.com/aaronamire/zingo-private-names
 cd zingo-private-names/zingo-pc
-yarn setup
-yarn neon      # Rust addon, builds zingolib from our fork
-yarn mixnet    # nym-proxy
+yarn setup     # JS dependencies, about 3 min
+yarn neon      # Rust addon, builds zingolib from our fork at the pinned commit: about 25 min the first time
+yarn mixnet    # Zingo's nym-proxy, built from the same zingolib commit: about 20 min the first time
 ```
+
+Nothing points at a local path: `zingo-pc/native/Cargo.toml` pins zingolib, pepper-sync and zl-netutils to `aaronamire/zingolib` by exact commit, and `yarn mixnet` reads the same commit from `Cargo.lock`. The `zingolib/` submodule is there to read the change; the build doesn't need it.
 
 ## 5. Running the Project
 
 ```bash
 cd zingo-pc
-yarn start
+yarn start     # dev server, then the Electron window
 ```
 
-Create or restore a **testnet** wallet, keep Mixnet Mode on, and type a testnet name such as `amsterdam` in the Send screen.
+1. **Add a testnet wallet:** Add wallet > Testnet > new seed. Keep **Mixnet Mode** on (the default). Within about a minute the sidebar says "Mixnet ready".
+2. **Check the server:** the sidebar shows the wallet's lightwalletd server. If sync says "wallet height … is more than 1000 blocks ahead", Zingo's automatic pick has landed on a stale testnet server (it happened to us). Choose Settings > Server > List > `https://testnet.zec.rocks:443`.
+3. **Look up a name:** in Send, type `amsterdam`. Expected: `amsterdam.zec`, then "Not in your contacts · utest1…v3vty7" within a second. Type `zzqqnotaname`: "No one has this name yet. Check the spelling."
+4. **Fail closed:** Settings > Manage Nym > switch the mixnet off, and type a name again. Expected: "Names are unavailable while the Nym mixnet is off." Nothing is sent anywhere.
+5. **Pay a name:** get test coins (the Valar faucet at https://faucet.testnet.valargroup.dev pays 0.125 TAZ to a unified address), pick `amsterdam.zec` from the result, Review & send. The confirm dialog says "ZNS re-check: confirmed that the name still resolves to this exact address before signing." Afterwards History shows `ZNS: amsterdam.zec · utest15w…puv3vty7`.
+
+Mainnet names work the same in a mainnet wallet (439 names on 19 Dec). We used testnet for every payment.
 
 ## 6. Testing
 
@@ -120,10 +133,11 @@ Key tests:
 Live evidence is in `evidence/`:
 - `capture.md`: **the before and after.** With the same wallet and the same three lookups, stock Zingo PC made 3 DNS questions and 3 TLS connections to `light.zcash.me` from the machine. Ours made none: 0 of 68,129 captured packets off loopback mention a ZNS host or a name. The host appears only on loopback, handed to the local Nym proxy.
 - `payment.md` and `screens/`: the testnet payment to a contact saved from a name, the pre-payment check over Nym, and the name in History.
+- `name-moved.md`: we registered `privatenamestest` on testnet, saved it as a contact, moved it to another address through the mint's one-time-code flow, and then started a payment to the contact. The wallet downloaded a fresh list over Nym and showed "privatenamestest.zec points to a new address" before anything was signed.
 - `timing.md`: list downloads over Nym, including the failures.
 - `mixnet-off.txt`: with the mixnet off, every lookup refuses and nothing is downloaded.
 - `lock-test.txt`: the wallet stays writable during a download.
-- `jest-full-run.txt` (2,224 tests pass) and `rust-tests.txt`.
+- `jest-full-run.txt` (181 suites, 2,233 tests pass) and `rust-tests.txt` (10 netutils + 166 zingolib mixnet tests pass).
 - `phase0/`: the first POSTs over Nym, with curl.
 
 ## 7. Project Limitations

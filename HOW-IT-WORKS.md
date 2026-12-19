@@ -10,11 +10,13 @@ Zingo already had a GET through its local Nym SOCKS5 proxy (`reqwest` with a `so
 
 One level up, `fetch_url` takes a `FetchRequest { url, json_body, timeout, connect_timeout, body_limit }`. The POST's body limit is capped at 4 MiB (`POST_BODY_LIMIT_MAX`, the ZNS server's own maximum). The 1 MiB GET limit is unchanged.
 
+`FetchRequest::check` holds the refusals that need no network: a URL that is not https on port 443 (the Nym exit policy), a zero timeout, a body limit over 4 MiB. GET and POST both call it **before** asking for a mixnet route, as stock zingolib did for its GET. (Our first version asked for the route first, which broke two existing zingolib tests; caught and fixed on 19 Dec.)
+
 `LightClient::mixnet_poster()` returns a `MixnetPoster`: an owned copy of the route (an `Arc` to the exit pools plus the session's conduit). Holding it needs no borrow of the wallet. That is the fix for the lock problem (part 3).
 
 **A measured fix.** The first live tests failed 7 of 10 times: the SOCKS5 and TLS handshake through Nym often took over 10 s, and zingolib bounded the connect at 10 s (`FETCH_CONNECT_TIMEOUT`, sized for the price GET). A POST now lets the connect use its whole deadline. GET is unchanged. (`evidence/timing.md`)
 
-**Tests:** POST carries the exact body and header. GET still has no body. A 307 redirect is not followed (and a mutation check showed the test fails if the redirect policy is removed). An over-limit reply is refused.
+**Tests:** POST carries the exact body and header. GET still has no body. A 307 redirect is not followed (and a mutation check showed the test fails if the redirect policy is removed). An over-limit reply is refused. The ZNS POST gets no route when the mixnet is unattached or switched off, even under the "send over the normal internet" policy. `check` refuses a bad URL, a zero timeout and an oversized limit. 10 netutils tests, 166 zingolib mixnet tests (`evidence/rust-tests.txt`).
 
 ## 2. The native method (Zingo PC, Rust addon)
 
@@ -33,14 +35,14 @@ It is exported from the addon but **not** listed in `public/preload.js`, so the 
 - Downloads the **whole** name list with one fixed request, `{"jsonrpc":"2.0","id":1,"method":"resolve","params":{}}`. Every user sends exactly these bytes, so the request says nothing about who is asking or what they want.
 - Validates every record (name `[a-z0-9]{1,63}`, address with the chain's prefix `u1` or `utest1`). Skips bad ones. A name listed twice with two addresses is trusted with neither.
 - Builds two maps (name to address, address to names), then swaps them in in one step. A malformed reply never replaces a good list.
-- One download at a time per chain. Mainnet and testnet are kept apart. Mainnet falls back to its second endpoint. If the server ever says the list is too big (`-32008`), it pages through `list_names` with fixed page bodies.
+- One download at a time per chain. Mainnet and testnet are kept apart. Mainnet falls back to its second endpoint, and each endpoint gets an equal share of the time (before a payment: 15 s each), so a slow first server can't use up the time the second one needs. If the server ever says the list is too big (`-32008`), it pages through `list_names` with fixed page bodies.
 - Answers: `resolve` (forward), `reverse` (address to names, for history), `state`.
 - **"not-found" only ever means "the list was here and the name was not in it".** No list means `loading`, `mixnet-not-ready`, `mixnet-off` or `network`. That matters because the pre-payment check blocks a payment on `not-found`.
 - Names over 32 characters are not found, as the server answers (they exist: `0x…` and `t1…` squats).
 
-**Freshness:** typing uses a list under 5 minutes old. Before paying a saved contact, the list must be under 60 s old, else it is refreshed with a 30 s limit. History labels use a list up to 15 minutes old (display only). In the background, main refreshes every 3 minutes plus up to 90 s of random jitter, and after a failure retries in 15 s, doubling up to 3 minutes.
+**Freshness:** typing uses a list under 5 minutes old. Before paying a saved contact, the list must be under 60 s old, else it is refreshed with a 30 s limit. History labels use a list up to 15 minutes old (display only). In the background, main refreshes every 3 minutes plus up to 90 s of random jitter, and after a failure retries in 15 s, doubling up to 3 minutes. Each chain has its own schedule.
 
-**Tests** (`src/utils/znsDirectory.test.js`, 39 tests): the **privacy test** resolves and reverses many names and checks that every request body is byte-for-byte the fixed one and that no name appears in any URL or body. Plus parsing a real testnet reply, the 32/33/63 character edges, malformed replies keeping the old list, chains kept apart, one download at a time, paging, expiry, no clearnet `fetch` ever called, no file loading `zcashname-sdk`, and the renderer unable to reach the native POST.
+**Tests** (`src/utils/znsDirectory.test.js`, 42 tests): the **privacy test** resolves and reverses many names and checks that every request body is byte-for-byte the fixed one and that no name appears in any URL or body. Plus parsing a real testnet reply, the 32/33/63 character edges, malformed replies keeping the old list, chains kept apart, one download at a time, paging, expiry, no clearnet `fetch` ever called, no file loading `zcashname-sdk`, and the renderer unable to reach the native POST.
 
 ## 4. The transport gate (Zingo PC, Electron main)
 
@@ -57,7 +59,7 @@ Switching the mixnet off clears the lists, so names say "Names are unavailable w
 
 ## 5. The screens (Zingo PC, React)
 
-- **Send** (`NameResult.tsx`): each reason has its own text: "Loading names privately...", "Names need the Nym mixnet, which is still connecting.", and so on. Only `not-found` says "No one has this name yet."
+- **Send** (`NameResult.tsx`): each reason has its own text: "Loading names privately...", "Names need the Nym mixnet, which is still connecting.", and so on. Only `not-found` says "No one has this name yet." The texts are in all five of Zingo's languages (`znsfailure.*` in `src/i18n/translations/`), and a test checks every language has every text.
 - **Pre-payment check** (`recheckZnsContacts.ts`): asks for a fresh list. If the name moved, the payment follows it (Zingo's existing flow). If the list can't load, it pays the saved address and says "could not check".
 - **Old contacts saved as a name** (`AddressbookImpl.ts`, `resolveStoredZnsAliasesWhenNamesLoad`): at startup they are moved to the address the name points to. Nym is never ready at startup, so this asks again every 30 s, up to 10 times, until names load. A "not found" from a loaded list ends it for that name.
 - **History** (`TransferRow.tsx`, `TransferDrawer.tsx`, `useZnsNames.ts`): a payment to an address with a ZNS name shows `ZNS: amsterdam.zec · utest15wkv…`. With several names, the first alphabetically plus a count. A saved contact label always wins. Only sends are named, because a shielded payment does not say who sent it. The detail panel says "not proof of identity", because anyone can register a name pointing at any address. Names are searchable in History.
