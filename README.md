@@ -219,6 +219,8 @@ The event opened Sat 19 Dec 2026, 11:00 Astana (06:00 UTC). Everything above was
 
 ## Reused, with licenses
 
+This repository and our changes in both forks are open source under the MIT license ([LICENSE](LICENSE)), the same license as Zingo PC and zingolib.
+
 - Zingo PC (MIT), zingolib (MIT), by Zingo Labs.
 - zns-resolver API (MIT or Apache-2.0), by ZcashMe. We call it, and copy none of its code.
 - Nym mixnet, through zingolib's existing integration.
