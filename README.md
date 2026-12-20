@@ -29,12 +29,12 @@ Zcash Names lookups in the Zingo PC wallet that never tell the name server which
 
 ## 1. Team
 
-- **Aaron (Ramazan Amire)**, Shanghai. Engineer: built and reviewed the code.
-- **Nuralikhan Kuzdikbay**, Astana. Product: README text, Russian copy, user testing, video, submission.
+- **Name:** Aaron (Ramazan Amire), Shanghai. **Role:** engineer: built and reviewed the code.
+- **Name:** Nuralikhan Kuzdikbay, Astana. **Role:** product: README text, Russian copy, user testing, video, submission.
 
 ## 2. Project Description
 
-**Problem.** Zingo PC hides your IP when it sends a payment, by routing it through the Nym mixnet. But a moment earlier, when you type `alice`, the wallet asks the Zcash Names (ZNS) server `resolve {"query":"alice"}` directly from your IP. The server learns "this IP is about to pay alice", and when. That undoes much of what the mixnet is for. The obvious way to show names in payment history, asking the server "who owns this address?", would hand it your payment history.
+**Problem: what it solves.** Zingo PC hides your IP when it sends a payment, by routing it through the Nym mixnet. But a moment earlier, when you type `alice`, the wallet asks the Zcash Names (ZNS) server `resolve {"query":"alice"}` directly from your IP. The server learns "this IP is about to pay alice", and when. That undoes much of what the mixnet is for. The obvious way to show names in payment history, asking the server "who owns this address?", would hand it your payment history.
 
 **Who it is for.** Anyone who uses Zingo PC and Zcash Names, and expects the mixnet setting to cover the whole payment, not only the last step.
 
@@ -71,11 +71,13 @@ Nym mixnet -> HTTPS -> ZNS server
 
 ## 3. Zcash Integration
 
+**How it uses and contributes to Zcash, and which tools, libraries and protocols:**
+
 - Built into **Zingo PC** (Electron wallet) and **zingolib** (its Rust wallet library), using zingolib's Nym mixnet transport.
 - Uses the **Zcash Names** resolver JSON-RPC API (`resolve` with no query; `list_names` paging if the list is ever too big).
 - Payments are made on **Zcash testnet** with the wallet's normal send flow.
 
-**Who can see what**
+**What remains private, and who can access what:**
 
 | Party | Before | After |
 |---|---|---|
@@ -93,16 +95,18 @@ Nym mixnet -> HTTPS -> ZNS server
 
 ## 4. Installation
 
-**Quickest: the prebuilt AppImage** (Linux x86_64, no build). Download `Zingo-PC-Private-Names-x86_64.AppImage` from the [release](https://github.com/aaronamire/zingo-private-names/releases/tag/linux-appimage-2026-12-19), `chmod +x` it and run it, then go to section 5. It was built by CI from the same commits and tested ([clean-clone.md](evidence/clean-clone.md)). It is unsigned: testnet only.
+**Quickest: the prebuilt AppImage** (Linux x86_64, no build). Download `Zingo-PC-Private-Names-x86_64.AppImage` from the [release](https://github.com/aaronamire/zingo-private-names/releases/tag/linux-appimage-2026-12-20), `chmod +x` it and run it, then go to section 5. It was built by CI from the submitted commits (zingo-pc `b741cf62`, zingolib `1e6b01c5`) and tested with a testnet wallet on 20 Dec: names over Nym, Get a name, mixnet off ([clean-clone.md](evidence/clean-clone.md)). It is unsigned: testnet only.
 
-**From source:**
+**From source.**
 
-Tested on Linux x86_64 (Arch, and Ubuntu 24.04 in CI). You need:
+**Prerequisites and dependencies:** tested on Linux x86_64 (Arch, and Ubuntu 24.04 in CI). You need:
 
 - Node 22 (Node 26 is refused by a dependency) and Yarn 1
 - rustup (the right Rust version installs itself from `rust-toolchain.toml`)
 - a C toolchain, cmake, the protobuf compiler, sqlite and pkg-config. On Ubuntu: `sudo apt-get install build-essential cmake protobuf-compiler libsqlite3-dev pkg-config`, plus Electron's usual libraries (`libgtk-3-0 libnss3 libasound2t64`)
 - about 30 GB free disk and 8 GB RAM
+
+**Installation steps:**
 
 ```bash
 git clone --recurse-submodules https://github.com/aaronamire/zingo-private-names
@@ -116,10 +120,16 @@ We ran exactly these steps in a fresh folder on 19 Dec, then `yarn start` ([clea
 
 ## 5. Running the Project
 
+**Configuration requirements:** none. No API keys or config files; the ZNS endpoints are built in. The steps below use a new testnet wallet and Zingo's default Mixnet Mode.
+
+**Commands to run the project:** from source, as below; or start the AppImage.
+
 ```bash
 cd zingo-pc
 yarn start     # dev server, then the Electron window
 ```
+
+**Steps and expected results:**
 
 1. **Add a testnet wallet:** Add wallet > Testnet > new seed. Keep **Mixnet Mode** on (the default). Within about a minute the sidebar says "Mixnet ready".
 2. **Check the server:** the sidebar shows the wallet's lightwalletd server. If sync says "wallet height … is more than 1000 blocks ahead", Zingo's automatic pick has landed on a stale testnet server (it happened to us). Choose Settings > Server > List > `https://testnet.zec.rocks:443`.
@@ -135,6 +145,8 @@ On Linux without a polkit agent, Zingo asks "Authorize transaction?" in a small 
 
 ## 6. Testing
 
+**Steps to test the project:** the live steps in section 5, and the automated tests:
+
 ```bash
 cd zingo-pc
 node scripts/generate-swapkit-secrets.js     # once: the swap suites import a generated placeholder
@@ -143,6 +155,8 @@ cd ../zingolib
 cargo test -p zl-netutils --features socks5-fetch --lib socks5_fetch
 cargo test -p zingolib --features nym --lib mixnet
 ```
+
+**Expected results:** all JS suites and both Rust suites pass. On the submitted commit (zingo-pc `b741cf62`), CI ran the full JS suite: [183 suites, 2,280 tests](https://github.com/aaronamire/zingo-pc/actions/runs/50471990551) in upstream Zingo PC's own CI, which also builds the native addon, and [182 suites, 2,272 tests](https://github.com/aaronamire/zingo-pc/actions/runs/50471986611) in our checks. The Rust suites: 10 netutils and 166 zingolib mixnet tests (`evidence/rust-tests.txt`).
 
 CI runs these on every push (badges at the top): formatting, all JS suites, both Rust suites, and a `cargo check --locked` of the native addon from a clean checkout against the pinned zingolib fork. Upstream Zingo PC's own CI, which builds the addon and runs its full suite, also passes on this branch.
 
@@ -161,7 +175,7 @@ Live evidence is in `evidence/`:
 - `timing.md`: list downloads over Nym, including the failures.
 - `mixnet-off.txt`: with the mixnet off, every lookup refuses and nothing is downloaded.
 - `lock-test.txt`: the wallet stays writable during a download.
-- `jest-full-run.txt` (181 suites, 2,233 tests pass) and `rust-tests.txt` (10 netutils + 166 zingolib mixnet tests pass).
+- `jest-full-run.txt` (181 suites, 2,233 tests pass, run locally at zingo-pc `d97e5865`, before the post-opening features; for the submitted commit see the CI runs above) and `rust-tests.txt` (10 netutils + 166 zingolib mixnet tests pass).
 - `clean-clone.md`: the README's install steps run in a fresh folder, and the AppImage, both tested with names over Nym.
 - `identity-check.md`: every endpoint reports the published registry; the check live in the app over Nym; the "not synced between blocks" finding.
 - `claim-name.md`: Get a name, live.
@@ -170,7 +184,9 @@ Live evidence is in `evidence/`:
 
 ## 7. Project Limitations
 
-See "Not solved" above. Also:
+**Incomplete features:** challenge ideas 3 (Zcash.me profile verification), 5 (petitions) and 6 (message signing) are not built. Moving a name to a new address is not in the app (we did it by hand, `evidence/name-moved.md`). Names are not shown for received payments, because a shielded payment does not say who sent it.
+
+**Known issues:** see "Not solved" in section 3, and:
 - **Nym can be slow or silent.** Measured from our dev machine (`evidence/timing.md`): a successful list download took 3 to 34 s, and for a stretch the tunnel carried nothing while Zingo still showed "ready". Names then say "Could not load names right now" and nothing falls back to the normal internet. Lookups are usually instant, because main keeps the list loaded in the background.
 - Before a payment to a contact saved from a name, the wallet wants a list under 60 s old. If Nym can't deliver one within 30 s, the payment goes to the saved address with "could not check", which is Zingo's existing behaviour.
 - The name lookup failure texts are in all five of Zingo's languages. The Spanish, Portuguese, Russian and Turkish versions were written with AI help and are not yet checked by native speakers.
@@ -179,7 +195,7 @@ See "Not solved" above. Also:
 
 ## 8. Demo
 
-- Video: **TBD** (recorded by Nuralikhan)
+- Video (2:56, testnet, live): VIDEO_LINK
 - Code: `zingo-pc/` and `zingolib/` submodules, branch `feat/zns-over-mixnet`.
 
 ## Built before the event
@@ -199,6 +215,7 @@ The event opened Sat 19 Dec 2026, 11:00 Astana (06:00 UTC). Everything above was
 - History drawer text translated (zingo-pc `43020b08`); a formatting fix (zingo-pc `b741cf62`).
 - **Port to Zingo's in-wallet Nym client**: zingolib `029e3ca8` (branch `feat/zns-post-nym4`) and zingo-pc `d9aa73f2` (branch `feat/zns-over-nym4`); `evidence/track-b.md`.
 - `HOW-IT-WORKS.md` sections 6 and 7, `DEMO.md` and `UPSTREAM-PR.md` updated for the above.
+- 20 Dec, packaging only (no code change): the AppImage rebuilt by CI from the submitted commit and tested (release `linux-appimage-2026-12-20`); the demo video with narration; README: the video link, the template's labels, the CI test counts for the submitted commit; tag `submission-2026-12-20` with its verification bundle.
 
 ## Reused, with licenses
 

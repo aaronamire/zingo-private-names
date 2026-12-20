@@ -42,6 +42,15 @@ Done since the previous update (all evidence in `evidence/`):
 - **Live "name moved" test** (19 Dec 05:24 to 05:36 UTC): claimed `privatenamestest` on testnet (0.03 TAZ), saved it as a contact, moved it to a second address of ours (update request, mint's one-time code by memo, code sent back), then started a payment to the old address: the confirm dialog said "privatenamestest.zec points to a new address". Cancelled. `evidence/name-moved.md`. Wallet has about 0.089 TAZ left. The two addresses and the code are only in the scratchpad, never in the repo.
 - **Demo risk (stock Zingo):** "auto" server mode can pick a stale testnet server (`zcash.mysideoftheweb.com:19067` was ~7,800 blocks behind). Sync stops and "Available" shows 0. Before recording, set Settings > Server > List > `testnet.zec.rocks:443`.
 
+## Submission day (Sun 20 Dec 2026, from 14:25 UTC)
+
+Plan: `NEXT-PLAN.md` (local, git-excluded). Voiceover script for Nuralikhan: `VOICEOVER.md` (local); mix with `~/Videos/private-names-video-tools/add-voice.sh <recording>`.
+- Rules page read (buildz.cash): the video goes in the Telegram Submission topic first; the form wants that post's link, a repo judges can open, and the full commit hash; narration expected; two forms (challenge + category) with the same repo, hash and video; no changes after 23:59 Astana (18:59 UTC).
+- **AppImage rebuilt** from the submitted zingo-pc `b741cf62` (tag `private-names-appimage-2`, run 50637566252), tested with a copy of the testnet profile (names over Nym, Get a name, mixnet off), released as `linux-appimage-2026-12-20`; the 19 Dec release is marked superseded. `evidence/clean-clone.md`.
+  - Test gotcha: with `APPIMAGE_EXTRACT_AND_RUN=1`, killing one instance deletes the shared extraction folder under a second one (its nym-proxy shows `(deleted)`). Run one instance at a time. `--remote-debugging-port` did not open with `--user-data-dir`; drove the UI with XTest clicks instead.
+  - Cosmetic, not fixed (after freeze): Get a name's price text wraps in a narrow column.
+- README: template labels, CI test counts for the submitted commit (183 suites / 2,280 tests in upstream CI), new AppImage, video link last.
+
 ## Workspace
 
 | Path | What |
