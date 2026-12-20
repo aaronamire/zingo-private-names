@@ -20,8 +20,8 @@ Facts marked **[code]** were read directly from the source on 18 Dec 2026 at the
 Building before the opening is allowed if the README says what was built early.
 
 **Team:**
-- **Aaron** (Ramazan Amire), Shanghai. The builder. He runs you, reviews your code and must be able to explain it.
-- **Nuralikhan Kuzdikbay**, Astana. Not an engineer. He does README text, Russian copy, user testing, the video and the submission form.
+- **Aaron**, Shanghai. The builder. He runs you, reviews your code and must be able to explain it.
+- **Nuralikhan**, Astana. Not an engineer. He does README text, Russian copy, user testing, the video and the submission form.
 
 **What we enter:** the Zingo x Zcash Name Service challenge ($400 / $200 / $100). Also Developer Tools & Infrastructure ($400 / $200 / $100) if the organizers confirm double entry. Official rule 6.2 allows one category plus one challenge and winning both. The public FAQ has been reported as saying one prize in one category. Nuralikhan is to get a written answer. Nothing in your work depends on it.
 

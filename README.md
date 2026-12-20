@@ -29,8 +29,8 @@ Zcash Names lookups in the Zingo PC wallet that never tell the name server which
 
 ## 1. Team
 
-- **Name:** Aaron (Ramazan Amire), Shanghai. **Role:** engineer: built and reviewed the code.
-- **Name:** Nuralikhan Kuzdikbay, Astana. **Role:** product: README text, Russian copy, user testing, video, submission.
+- **Name:** Aaron, Shanghai. **Role:** engineer: built and reviewed the code.
+- **Name:** Nuralikhan, Astana. **Role:** product: README text, Russian copy, user testing, video, submission.
 
 ## 2. Project Description
 
