@@ -195,7 +195,7 @@ Live evidence is in `evidence/`:
 
 ## 8. Demo
 
-- Video (2:56, testnet, live): VIDEO_LINK
+- Video (2:56, testnet, live): [https://t.me/zcashkz/1850](https://t.me/zcashkz/1850) (Telegram, Build Weekend Submission topic)
 - Code: `zingo-pc/` and `zingolib/` submodules, branch `feat/zns-over-mixnet`.
 
 ## Built before the event
